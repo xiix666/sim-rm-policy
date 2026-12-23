@@ -1,0 +1,32 @@
+﻿# RM27 哨兵决策模拟器
+
+在二维赛场中模拟红蓝双方的移动、交战、补给和资源变化，编辑单车决策，导出连续的协议观测与哨兵决策。规则和车辆行为为仿真近似，不能替代官方裁判系统。
+
+## 离线运行
+
+在项目根目录用 Python 3.10 或更高版本执行以下命令，无需安装第三方包。
+
+```sh
+python build_demo.py
+```
+
+双击生成的 RM27.html，用 Edge 或 Chrome 打开。该文件可单独复制。自定义决策保存在浏览器本地，移动文件或更换浏览器时可能无法读取旧设置。
+
+## 源码与数据
+
+- demo.template 包含界面和主循环。match.js、motion.js、zones.js、sight.js 负责比赛行为、移动和空间判断。
+- plans.js 和 controls.js 负责决策编辑与操作。systems.js、rune.js、objectives.js、economy.js 负责比赛机制。
+- assets 保存从 RMUC 2027 规则手册 V1.0.0 图 4-36 和协议整理表提取的底图与字段。日常构建直接使用这两个资源。
+- 如需更新资源，将文件名包含“规则”的对应版本 PDF 放在项目根目录，准备 outputs/rm27obs/哨兵与雷达可读信息.xlsx，安装 pymupdf 和 openpyxl 后执行 python extract_assets.py。
+- intent.json、pace.json、timing.json 是已拟合的参数。可选的 train_intent.py、train_pace.py、fit_timing.py、fit_motion.py 和 fit_station.py 接收 RMUC 2026 SQLite 数据库路径作为首个参数，部分脚本依赖 numpy。没有 motion.json 时使用内置运动参数。仓库不含原始比赛数据库。
+
+## 回归测试
+
+先构建页面，再从项目根目录执行各个 test_*.py 脚本。Windows 优先使用默认安装的 Edge，其他环境可安装 Playwright Chromium。
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python test_feedback.py
+python test_demo.py
+```

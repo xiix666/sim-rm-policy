@@ -1,0 +1,470 @@
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>RM27 · 哨兵决策实验室</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:18px;max-width:1620px;background:#0b111a;color:#e7eef6;font:14px/1.55 "Microsoft YaHei",sans-serif;color-scheme:dark}
+header,section,nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header{margin-bottom:16px}h1{font-size:21px;margin:0 auto 0 0}b,output{color:#64e0c1}small,summary,.sub{color:#a0b2c6;font-size:12px}main{display:grid;grid-template-columns:minmax(0,1fr) 345px;gap:14px}article{background:#131e2c;border:1px solid #273548;border-radius:14px;padding:15px;margin-bottom:12px}h3{margin:0 0 10px;font-size:15px}button,input,select{font:inherit;border:1px solid #37485e;background:#1c2a3b;border-radius:7px;padding:7px 10px;min-width:0;color:inherit}button,select,summary{cursor:pointer}button:hover,.sel{border-color:#62dcb9;background:#163f40}.go{background:#64e0c1;color:#082720;font-weight:bold}canvas{display:block;width:100%;border-radius:8px;cursor:crosshair;margin:12px 0}#team{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#team button{text-align:left;padding:7px}progress{display:block;width:100%;height:6px;margin:5px 0}#time,input[type=range]{flex:1;accent-color:#56d9b7}#clock{font:bold 22px monospace}label{font-size:12px;color:#adc0d5;flex:1;min-width:0}label input,#group,#query,#field,#value{width:100%;margin:4px 0;color:#fff}#msg{min-height:24px;color:#ffcc89;margin-top:6px}#hint{font-size:12px;color:#adbed2;max-height:95px;overflow:auto;margin:6px 0}#dec button{overflow-wrap:anywhere;max-width:100%}#log{max-height:120px;overflow:auto;overflow-wrap:anywhere}section+section{margin-top:9px}.grow{flex:1}.right{margin-left:auto}#live{font:13px monospace}summary{margin-top:10px} @media(max-width:950px){main{display:block}#team{grid-template-columns:repeat(2,1fr)}} 
+#score{display:flex;gap:10px;margin-bottom:12px}#score div{flex:1;background:#122033;padding:9px 14px;border-radius:9px;border-left:4px solid #ff6067;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}#score div+div{border-color:#549eff}#score strong{font:700 21px monospace;color:white}#score em{color:#ffd079;font:bold 19px monospace}#planner{background:#111d2b;color:white;border:1px solid #41566c;border-radius:14px;width:min(780px,93vw)}#planner::backdrop{background:#020916ba}.planRow{margin:10px 0;padding:12px;background:#1b2a3d;border-radius:9px}.planRow input{width:75px}#planText{background:#0a1420;color:white;border:1px solid #37485e;border-radius:8px;padding:9px;font:inherit}#planError{color:#ffcf83}#planList{max-width:230px}#planStatus{color:#95c9ff}
+</style>
+<header><h1><b>RM27</b>　哨兵决策实验室</h1><select id=branch></select><button id=fork>创建分支</button><button id=reset>新场景 / 路线</button><select id=format><option value=jsonl>JSONL</option><option value=json>JSON</option><option value=csv>CSV</option></select><button id=save>导出模型数据</button><button id=project>保存工程</button><button id=open>载入工程</button><input hidden type=file id=file accept=".json"></header>
+<dialog id=config style="background:#131e2c;color:white;border:1px solid #476178;border-radius:14px;width:min(570px,95vw)">
+<h3>新场景 · 逐车路线</h3><p class=sub>串联腿沿紫色连线跳上或跳下，不走洞内。每局随机选择跳点及巡行节奏，途中会短暂停留、折返和变速。过洞车可走公路洞、近洞和远洞。起伏车仅走橙色通道。哨兵固定过洞，手动模式按过洞构型指定目的地。</p>
+<section><label>红方装配顺序 <input id=order0 placeholder="默认 123，如 12321"></label><label>蓝方装配顺序 <input id=order1 placeholder="默认 123，如 11223"></label></section><p class=sub>填入难度序列，留空沿用上方设置。可重复 1–3 级，4 级仅一次。完成序列后等待安装。</p><section><label><input type=checkbox checked id=randomJob>按分区赛耗时随机抽样</label></section><section id=fixedJob style="display:none"><label>一级装配 / 秒<input type=number min=1 max=90 id=duration1 value=10 required></label><label>二级装配 / 秒<input type=number min=1 max=90 id=duration2 value=15 required></label><label>三级装配 / 秒<input type=number min=1 max=90 id=duration3 required value=25></label></section><p class=sub>一级 7–47 秒，二级 6–42 秒，三级 19–86 秒。二、三级分别在第 60、120 秒开放。默认三级完成或达到动态解锁时间后，重装返补给区安装发射机构。</p>
+<label>场景种子（留空自动随机，可输入相同整数复现）<input id=seed type=number min=0 max=4294967295 placeholder="每次创建自动随机"></label><section><label>红 1 战术 <select id=heavy0><option>吊射型</option><option>进攻型</option></select></label><label>蓝 1 战术 <select id=heavy1><option>进攻型</option><option>吊射型</option></select></label></section><p class=sub>吊射型安装后返回己方高地，串联腿走制高点，其他构型走梯形高地。闭甲仅模拟高位吊射可命中。</p><section><label><input type=checkbox id=fourth>装配至四级（估算 30–45 秒）</label><label>策略 <input id=autoGear type=checkbox checked>自动飞镖和机关</label><label><input id=revGear type=checkbox checked>策略买活</label></section>
+<details><summary>步兵配置与哨兵模式</summary><div id=loadouts></div></details><div id=routes style="display:grid;grid-template-columns:1fr 1fr;gap:12px"></div>
+<p class=sub>路线依据 2027 地图近似设置，运动节奏为合成数据。创建后保留旧场景。</p>
+<section><button id=mix>随机分配</button><button id=cancel class=right>取消</button><button class=go id=create>创建场景</button></section></dialog>
+<dialog id=planner>
+<section><h3>全局决策</h3><select id=planCar></select><input id=planName placeholder="决策名称，如 开符" maxlength=50 class=grow><button id=planClose>关闭</button></section>
+<section><textarea rows=2 class=grow id=planText placeholder="到高地下开符，等能量机关激活；去高地上打前哨；回补给区"></textarea><button id=planParse>解析为步骤</button></section>
+<small>分号或换行分步 · 可写坐标如 19,7.45 · 解析后可调整。到位才开始等待，超时 0 表示不跳过。</small>
+<div id=steps></div><section><button id=planAdd>＋ 添加步骤</button>结束后<select id=finishPlan><option>恢复巡行</option><option>停车</option><option>循环</option></select><button id=planSave class=right>保存</button><button class=go id=planGo>保存并执行</button></section><div id=planError></div></dialog><main><div><article>
+<div id=score><div>红方　<span>控制度 <strong id=ctrl0></strong></span><span>剩余 / 总金币 <em id=cash0></em></span></div><div>蓝方　<span>控制度 <strong id=ctrl1></strong></span><span>剩余 / 总金币 <em id=cash1></em></span></div></div>
+<section style="justify-content:space-between;margin:6px 0;font-size:13px"><span id=rune0 style="color:#ff9999"></span><span id=rune1 style="color:#81caff"></span></section><section><strong id=clock></strong><small id=count></small><select class=right id=view><option>全场真值</option><option>雷达采样</option></select><select id=mode><option>点击移动</option><option>点击放置</option></select><span><input id=mask type=checkbox>通行层</span><small id=zoneKey hidden>斜纹禁入 · 青色己方可通行</small></section>
+<canvas id=map width=2240 height=1200></canvas>
+<section class=sub><span style="color:#5bf6d8">▣ 过洞车专用　<span style="color:#c79dff">▤ 台阶</span></span><span style="color:#ffc052">▨ 起伏车专用</span><span>■ 黑色禁行</span><span id=coords class=right>左下角为原点 · 28 × 15 m</span></section>
+<section><button id=play class=go>▶ 播放</button><button id=back>−1 帧</button><button id=next>+1 帧</button><select id=rate><option>0.5</option><option selected>1</option><option>2</option><option>5</option><option>10</option></select>×<input id=time type=range min=0 max=4200 value=0><input type=number id=frame min=0 max=4200 style="width:78px"><button id=jump>跳帧</button></section>
+<section><button hidden class=go id=confirmMove>确认移动 ↵</button><button hidden id=cancelMove>取消选点 Esc</button><button hidden id=cancelOrder>取消移动指令</button></section><div id=msg>选择下方机器人，再点地图指定目的地。编辑历史帧会自动分支。</div>
+<section><b>车辆决策</b><select id=planList></select><button class=go id=planRun>执行</button><button id=planNew>＋ 新建</button><button id=planEdit>编辑</button><button id=planDelete>删除</button><button id=planStop>停止当前车决策</button></section><div id=planStatus></div>
+</article><article><h3>红方 7 号 · 哨兵决策　<output id=current></output></h3><section id=dec></section><section><input class=grow maxlength=60 id=custom placeholder="输入新决策名称"><button id=add>添加并选用</button></section>
+<small>进攻前往蓝方基地外围，回家防御返回红方基地外围。此处仅添加哨兵标签，多步行为请使用上方车辆决策，路线可手动指定。选项保存在当前浏览器和工程中。</small></article><article><div id=team></div></article>
+</div><div>
+<article><section><strong id=who></strong><output id=live class=right></output></section>
+<section><label>X / m<input type=number step=.01 id=x></label><label>Y / m<input type=number step=.01 id=y></label><label>血量<input type=number id=h></label></section>
+<section><label>速度上限 / m·s⁻¹<input id=speed type=number min=0 max=3 step=.1></label><button id=apply class=go>应用本帧</button><button id=stop>停车</button></section>
+<small><section><output id=status class=grow></output><button id=resume>恢复巡行</button></section><div id=passages></div><div id=spec></div><div id=runeBuff style="color:#8fe7c7;margin-top:4px" hidden></div><section><button id=buyLife></button><button id=heal></button><button id=refill></button></section>
+<div id=stances><section><select id=pose><option value=3>移动</option><option value=1>进攻</option><option value=2>防御</option></select><label><input type=checkbox id=enhance>强化</label><button id=stance></button></section></div>修改位置会清空当前路线。</small></article>
+<article><h3>协议字段　<small id=total></small></h3><input id=query placeholder="搜索命令码、字段或对象"><select id=group></select><select id=field></select><div id=hint></div><input id=value placeholder="输入数值或文本"><section><button class=go id=set>写入本帧</button><button id=clear>取消覆盖</button><span id=actual></span></section>
+<details><summary>字段更新说明</summary>位置、血量与地图同步。弹量、热量及己方金币直接修改模拟状态。其他手填值覆盖自动读数直至清除，空白表示未知。取消覆盖恢复默认值。事件类数据可在下一帧清除。协议编辑允许构造异常值，不做比赛合法性判定。</details></article>
+<article><h3>所选车队 · 场地控制</h3><div id=special class=sub></div><section><button id=toggleAuto></button><button id=autoRev></button></section><section><select id=dartAim><option>前哨站</option><option>固定</option><option>随机固定</option><option>随机移动</option><option>末端移动</option></select><button id=openGate>开启闸门</button><button id=launch>发射</button><button id=rune>启动机关</button></section></article><article><h3>实时战况</h3><div id=detail class=sub></div><div id=stats></div><details id=all><summary>全部协议输入 · 按链路采样</summary><div id=values style="max-height:360px;overflow:auto;white-space:pre-line;font-size:12px"></div></details></article><article><h3>最近事件</h3><div id=log class=sub></div></article>
+</div></main>
+<script>
+const G=__DATA__, $=id=>document.getElementById(id),cv=$('map'),ctx=cv.getContext('2d'),bg=new Image(),ids=['红1','红3','红4','红7','蓝1','蓝3','蓝4','蓝7'],K=4200
+bg.src='data:image/jpeg;base64,__BG__'
+const walls=[],holes=[],rough=[]
+function poly(list,p){list.push(p,p.map(([x,y])=>[28-x,15-y]))}
+function box(l,x,y,w,h){poly(l,[[x,y],[x+w,y],[x+w,y+h],[x,y+h]])}
+const stairs=[]
+box(stairs,2.55,11.65,.95,1.55)
+box(walls,0,10.2,3.1,.55);box(walls,0,10.75,.42,3.25);box(walls,0,14,3.1,1);box(walls,2.65,10.75,.45,.9);box(walls,2.65,13.2,.45,.8);box(walls,0,0,.92,2.36)
+poly(walls,[[1.65,7.95],[2.45,8.45],[3.3,7.95],[3.3,7.05],[2.45,6.55],[1.65,7.05]])
+box(walls,10.52,3.25,.75,.75)
+// Fig. 4-29. Only the core blocks movement. Its two approach pads are drivable.
+const assemblyPads=[]
+poly(assemblyPads,[[12.36,8.02],[13.32,8.75],[14.29,8.51],[12.97,7.24],[12.36,7.68]])
+poly(walls,[[12.82,6.69],[13.04,7.19],[14.42,8.47],[14.95,8.64],[15.24,8.37],[14.97,7.85],[13.57,6.53],[13.06,6.38]])
+// Fig. 4-35. The road bore runs north/south. The other two run east/west.
+box(rough,5.1,0,2.4,2.09)
+box(holes,8.95,1.35,.8,1.5)
+box(holes,12.6,.12,2.9,.8);box(holes,13.3,1.04,2.9,.91)
+for(let i=0;i<holes.length;i+=2){
+ const [[x,y],,[u,v]]=holes[i]
+ if(i===0){box(walls,x-.12,y,.12,v-y);box(walls,u,y,.12,v-y)}
+ else {box(walls,x,y-.11,u-x,.11);box(walls,x,v,u-x,.11)}
+}
+function edge(points){for(let i=1;i<points.length;i++){let [x,y]=points[i-1],[u,v]=points[i],d=Math.hypot(u-x,v-y),a=(v-y)*.085/d,b=(x-u)*.085/d;poly(walls,[[x+a,y+b],[u+a,v+b],[u-a,v-b],[x-a,y-b]])}}
+// Separate the two base floors from the road. Only lane-specific gates cross this boundary.
+// Fig. 4-35: 1.5 m turnaround at the west end. The diagonal is a ramp seam.
+edge([[3.6,0],[3.6,3.8],[6.725,3.8]])
+edge([[5.1,2.175],[8.95,2.175]])
+edge([[9.75,2.1],[10,2.1],[10.55,2.77],[10.55,4],[10.1,5],[10.1,9.5],[12.45,12.95],[14.1,12.95]])
+box(walls,13.85,0,.2,.12)
+edge([[3.1,10.85],[7.75,10.85]])
+edge([[15.55,1.03],[17.45,1.03]])
+// Trapezoid's slanted edge is a descent, not a solid wall.
+
+function inside(p,x,y){let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++){let [a,b]=p[i],[u,v]=p[j];if((b>y)!=(v>y)&&x<(u-a)*(y-b)/(v-b)+a)yes=!yes}return yes}
+function terrain(x,y){return x<0||x>=28||y<0||y>=15?1:stairs.some(p=>inside(p,x,y))?4:rough.some(p=>inside(p,x,y))?2:holes.some(p=>inside(p,x,y))?3:walls.some(p=>inside(p,x,y))?1:0}
+const grid=Uint8Array.from({length:42000},(_,i)=>terrain((i%280+.5)/10,(Math.floor(i/280)+.5)/10))
+const baseGrid=grid.slice()
+for(let k=0;k<grid.length;k++)for(let d of [-281,-280,-279,-1,1,279,280,281]){
+ if(baseGrid[k+d]===1||baseGrid[k+d]===undefined){grid[k]=1;break}
+ if(baseGrid[k+d]===2&&grid[k]!==1)grid[k]=2
+}
+// Inflate the two U-turn corners by chassis radius + half the divider thickness.
+// Shared by A*, smoothing and evasive manoeuvres on both halves.
+for(let k=0;k<grid.length;k++){
+ const x=(k%280+.5)/10,y=(Math.floor(k/280)+.5)/10
+ const u=y<7.5?x:28-x,v=y<7.5?y:15-y
+ if(Math.hypot(u-5.1,v-2.175)<.55||Math.hypot(u-6.725,v-3.8)<.55)grid[k]=1
+}
+// Penalize grazing a wall. This leaves narrow tunnel axes usable.
+const margin=baseGrid.map(t=>t===1?0:8)
+for(let layer=1;layer<8;layer++)for(let k=0;k<margin.length;k++){
+ if(margin[k]!==8)continue
+ for(const d of [-281,-280,-279,-1,1,279,280,281]){
+  if(margin[k+d]===layer-1||layer===1&&margin[k+d]===undefined){margin[k]=layer;break}
+ }
+}
+const wallCost=margin.map(d=>[0,0,19,11,6,3,1,0,0][d])
+function valid(t,j,lane=0){
+ if(t===2)return lane===2&&j%4!==3
+ if(t===3)return lane===0||lane===3
+ if(t===4)return lane===1
+ return t===0
+}
+const ix=(x,y)=>Math.floor(y*10)*280+Math.floor(x*10)
+const jumpLinks=new Map(),jumpMarks=[]
+function jumpPair(x,y,u,v,label){
+ for(let side=0;side<2;side++){
+  let a=side?ix(28-x,15-y):ix(x,y),b=side?ix(28-u,15-v):ix(u,v)
+  jumpLinks.set(a,b);jumpLinks.set(b,a)
+  jumpMarks.push([[a%280/10+.05,Math.floor(a/280)/10+.05],[b%280/10+.05,Math.floor(b/280)/10+.05],label])
+ }
+}
+jumpPair(8.25,3.25,8.25,.75,'公路跳跃')
+
+for(let y of [6.55,7.55,8.55])jumpPair(8.75,y,11.25,y,'二级台阶')
+function rand(seed,i,k){
+ let a=(seed^Math.imul(i+1,0x9e3779b1)^Math.imul(k+1,0x85ebca6b))>>>0
+ a=Math.imul(a^(a>>>16),0x7feb352d);a=Math.imul(a^(a>>>15),0x846ca68b)
+ return ((a^(a>>>16))>>>0)/4294967296
+}
+// Octile A*. Straight, diagonal and jump edges are priced by distance.
+// Scratch buffers are shared only during a synchronous search, never saved in frames.
+const prevCell=new Int32Array(42000),costCell=new Int32Array(42000),openCells=[]
+const deltas=[1,-1,280,-280,279,-279,281,-281]
+function route(r,x,y,j,gridMap=grid,roughRow=null){
+ const leg=r.lane===1,ok=t=>valid(t,j,r.lane),mask=zoneMasks[j>>2],pass=k=>!mask[k]&&ok(gridMap[k])
+ if(mask[ix(r.x,r.y)]||!ok(terrain(x,y))||!pass(ix(x,y))||!ok(terrain(r.x,r.y)))return null
+ const a=ix(r.x,r.y),b=ix(x,y),bx=b%280,by=Math.floor(b/280)
+ const prev=prevCell.fill(-1),cost=costCell.fill(2147483647),heap=openCells
+ heap.length=0
+ function offer(k,u,g){
+  if(g>=cost[u]||!pass(u))return
+  cost[u]=g;prev[u]=k
+  const dx=Math.abs(u%280-bx),dy=Math.abs(Math.floor(u/280)-by)
+  const h=10*Math.max(dx,dy)+4*Math.min(dx,dy)
+  // Ties prefer the cell closer to the goal.
+  const key=((g+h)*4096+h)*42000+u
+  let z=heap.length
+  while(z){const parent=(z-1)>>1;if(heap[parent]<=key)break;heap[z]=heap[parent];z=parent}
+  heap[z]=key
+ }
+ // A dynamic obstacle may overlap the starting cell during an escape.
+ cost[a]=0;prev[a]=a;heap.push(a)
+ while(heap.length){
+  const key=heap[0],k=key%42000,last=heap.pop()
+  if(k===b)break
+  if(heap.length){
+   let z=0
+   while(2*z+1<heap.length){
+    let child=2*z+1
+    if(heap[child+1]<heap[child])child++
+    if(heap[child]>=last)break
+    heap[z]=heap[child];z=child
+   }
+   heap[z]=last
+  }
+  if(k!==a&&Math.floor(key/42000/4096)-Math.floor(key/42000)%4096!==cost[k])continue
+  if(leg&&jumpLinks.has(k)){
+   const u=jumpLinks.get(k)
+   if(zoneClear(j,(k%280+.5)/10,(Math.floor(k/280)+.5)/10,(u%280+.5)/10,(Math.floor(u/280)+.5)/10))offer(k,u,cost[k]+250)
+  }
+  for(const d of deltas){
+   const u=k+d,dx=u%280-k%280
+   if(Math.abs(dx)>1||!pass(u))continue
+   if(grid[k]===2||grid[u]===2){
+    if(Math.abs(d)!==1)continue
+    const row=Math.floor(u/280)
+    // Keep right. Align on the flat apron before entering either mirrored strip.
+    if(grid[k]!==2&&grid[b]!==2&&row!==(roughRow??(u%280<140?(d>0?5:15):(d<0?144:134))))continue
+   }
+   const diag=dx&&Math.abs(d)>1
+   if(diag&&(!pass(k+dx)||!pass(u-dx)))continue
+   const bend=k!==a&&k-prev[k]!==d?3:0
+   offer(k,u,cost[k]+(diag?14:10)+wallCost[u]+bend)
+  }
+ }
+if(prev[b]<0)return null
+let path=[[x,y]];for(let k=b;k!==a;k=prev[k])path.push([(k%280+.5)/10,(Math.floor(k/280)+.5)/10,...(leg&&jumpLinks.get(k)===prev[k]?['跳跃']:[])])
+return smoothRoute(r,path.reverse(),j,gridMap)}
+let B=[],F,n=0,j=3,run=false,acc=0,opts=['进攻','回家防御','原地等待']
+try{opts=[...new Set([...opts,...JSON.parse(localStorage.rm27choices||'[]')])]}catch{}
+const now=()=>F[n],msg=t=>$('msg').textContent=t,fmt=i=>new Date(i*100).toISOString().slice(14,21),round=x=>+x.toFixed(3)
+function pause(){run=false;acc=0;$('play').textContent='▶ 播放'}
+function use(f,title){pause();F=f;n=f.length-1;B.push(f);$('branch').add(new Option(title+' '+B.length,B.length-1));$('branch').selectedIndex=B.length-1}
+const lanes=['过洞','串联腿跳跃','起伏路段','手动'],defaults=[1,0,2,0,1,2,0,0]
+const selectors=ids.map((id,i)=>{
+ let label=document.createElement('label'),s=document.createElement('select')
+ label.textContent=id+' · '+['重装','步兵','步兵','哨兵'][i%4]+'　'
+ lanes.forEach((v,k)=>{if(i%4!==3||k===0||k===3)s.add(new Option(v,k))})
+ s.value=defaults[i];label.append(s);$('routes').append(label);return s
+})
+$('mix').onclick=()=>selectors.forEach((s,i)=>s.selectedIndex=i%4===3?0:Math.floor(Math.random()*3))
+$('cancel').onclick=()=>$('config').close()
+$('randomJob').onchange=()=>{$('fixedJob').style.display=$('randomJob').checked?'none':'flex'}
+$('create').onclick=()=>{if(!assemblyOrder(0)||!assemblyOrder(1)||!$('seed').reportValidity()||!$('randomJob').checked&&[1,2,3].some(k=>!$('duration'+k).reportValidity()||!$('duration'+k).value))return;$('config').close();fresh(selectors.map(s=>+s.value),$('seed').value===''?undefined:Number($('seed').value)>>>0);msg('已创建场景，点击播放开始。')}
+// Tactical goals are team-relative. Planning, including a supply trip, always uses the same grid.
+function nextLeg(r,i){
+ const role=i%4,cycle=r.cycle||0,roll=k=>rand(r.seed,i,50000+cycle*19+k)
+ const mirror=([x,y])=>i<4?[x,y]:[28-x,15-y]
+ const [x,y]=mirror([r.x,r.y])
+ const t=cycle?n:0
+ const contact=t-Math.max(r.shot,r.hit)<=20
+ const type=role===0?(r.installed?0:1):role+1
+ const state=(((type*3+Math.min(2,Math.floor(t/1400)))*3+(x<8?0:x<17?1:2))*2+Number(r.h<r.max*.4))*2+Number(contact)
+ const [advance,retreat,move]=intent.policy[state],u=roll(0)
+ let action=u<advance?0:u<advance+retreat?1:u<advance+retreat+move?2:3
+ const defend=cycle&&now().robots.some((b,k)=>(i>>2)!==(k>>2)&&b.h&&mirror([b.x,b.y])[0]<6)
+ // Keep unarmed heavy near assembly. Reassess vehicles in transit only at their exits.
+ const near=roll(1)>=intent.outer[type]
+ const out=near?[16.65,1.55]:[15.95,.55]
+ const opening=r.lane===0?out:r.lane===1&&roll(2)<.36?[8.25,.75]:[12,4.5]
+ const positions=[
+ [[12.1,4.6],[14.6,4.4],[11.5,8.1]],
+ [[20.9,5.8],[18.5,4.4],[22,7.5]],
+ [[15.5,10.7],[12.1,4.3],[16.8,7.6]],
+ [[18.7,4.3],[20.9,6.6],[17.6,3.2]]
+ ][role]
+ const pick=a=>a[Math.floor(roll(3)*a.length)]
+ let goal,stage
+ const siege=cycle&&siegeGoal(r,i,t)
+ if(siege){[goal,stage]=siege}
+ else if(!role&&!r.installed){goal=worksite(0);stage='装配区待命'}
+ else if(defend&&role===3){goal=[5.2,6.5+2*roll(6)];stage='基地回防'}
+ else if(x<6.5&&(!cycle||r.leg===0||action!==3||r.holds>=1)){
+  goal=opening;stage='出击'
+ }else if(r.lane===0&&x>15.5&&x<17&&y<2){
+  goal=[20.85,4.6];stage='梯形高地下坡'
+ }else if(action===1||r.h<r.max*.4){
+  goal=x>17?[13.5,4.4]:[6.55,7.5];stage='回撤掩护'
+ }else if(action===0||r.holds>=2){
+  goal=pick(positions);stage='推进'
+ }else{
+  const d=action===2?2.2:.65,angle=roll(4)*Math.PI*2
+  goal=[x+d*Math.cos(angle),y+d*Math.sin(angle)]
+  stage=action===2?'侧向换位':'驻守微调'
+ }
+ r.holds=stage==='驻守微调'?(r.holds||0)+1:0
+ r.cycle=cycle+1;r.leg=1;r.deck=false;r.jumpFrom=null
+ for(const point of [goal,pick(positions),[13.5,4.4]]){
+  const path=route(r,...mirror(point),i)
+  if(path){r.path=path;r.stage=point===goal?stage:'区域巡行';r.dwell=stage==='驻守微调'?4:0;return}
+ }
+ r.stage='重新规划';r.path=[]
+}
+for(const i of [1,2,3,5,6,7]){
+ const row=document.createElement('section')
+ row.innerHTML=ids[i]+(i%4===3?'<label><input type=checkbox id=semi'+i+'>半自动哨兵</label>':'<label><input type=checkbox id=fast'+i+'>功率优先</label><label><input type=checkbox id=burst'+i+'>爆发优先</label>')
+ $('loadouts').append(row)
+}
+function fresh(plan=defaults,seed=crypto.getRandomValues(new Uint32Array(1))[0]){let robots=ids.map((id,i)=>{let [x,y]=[[2.5,9],[3.9,8.45],[2.5,6],[4.1,6.8]][i%4];if(i>=4){x=28-x;y=15-y}
+let r={id,artillery:i%4===0&&$("heavy"+(i>>2)).value==="吊射型",seed,x,y,h:400,v:0,cap:[2.1,2.9,2.5,2.7][i%4],path:[]}
+Object.assign(r,{lane:plan[i],auto:plan[i]!==3,wait:0,leg:0})
+initRobot(r,i)
+r.fast=!!$('fast'+i)?.checked;r.burst=!!$('burst'+i)?.checked;r.semi=!!$('semi'+i)?.checked
+if(r.semi)r.h=r.max=200
+if(r.fast)r.h=r.max=150
+if(r.auto)nextLeg(r,i)
+return r});use([{robots,teams:[0,1].map(k=>({...economy(),order:assemblyOrder(k),...initialField(k),fourth:$('fourth').checked,automatic:$('autoGear').checked,autoBuy:$('revGear').checked})),data:{},events:[],decision:null}],'场景');render()}
+function fork(){use([...F.slice(0,n),structuredClone(now())],'分支')}
+function edit(label,fn){pending=null;pause();if(n<F.length-1)fork();let f=now();fn(f);f.events.push(label);msg(fmt(n)+'　'+label);render()}
+function tick(){if(now().ended||n===K){pause();return}
+if(n===F.length-1){let f=now(),robots=f.robots.map((old,i)=>{
+let r={...old}
+if(n<10&&infant(i)&&!r.ammo&&(r.auto||r.plan)&&r.stage!=='指定移动')return r
+if(!r.plan&&r.auto&&r.h&&!r.returning&&!r.deck&&i%4===2&&r.stage!=='指定移动'&&r.stage!=='高地下定点开符'&&siegeGoal(r,i,n)?.[1]==='高地下定点开符'){
+ const goal=pointAt(i>>2,9,7.55),p=route(r,...goal,i)
+ if(p){r.path=p;r.stage='高地下定点开符';r.wait=0}
+}
+if(r.plan&&advancePlan(r,i,f,n)){r.v=0;return r}
+if(station(r,i)){r.v=0;r.deployed=r.artillery&&r.installed;r.avoiding=false;return r}
+r.deployed=false
+if(!r.h||r.returning&&!r.path.length||rest(r,i,n)){r.v=0;return r}
+if(!r.job&&!r.path.length&&r.auto&&r.h&&r.cap){
+ if(r.wait>0){r.wait--;return r}
+ nextLeg(r,i)
+}
+const clearance=anticipate(r,i,f.robots,n)
+let path=r.path,idx=0
+const slow=!r.deck&&(terrain(r.x,r.y)===2||r.path.slice(0,5).some(([x,y])=>terrain(x,y)===2))
+let scale=terrain(r.x,r.y)===3?.75:1
+const pace=profile['1347'[i%4]]?.median
+let target=r.h&&path.length?Math.min(r.cap,pace?pace/.78:r.cap)*scale*(.78+.13*Math.sin(n*.11+i+rand(r.seed,i,22)*6)+.08*Math.cos(n*.035+i*7)):0
+// Speed at equal traction is approximated by sqrt(power); retain the vehicle cap.
+if(i%4===3)target*=Math.sqrt(attributes(r,i,n).power/(r.semi?90:150))
+const limit=speedLimit(r,i)
+let desired=Math.min(limit,clearance,target*motionPace(r,i,n))
+if(path.length&&!r.deck&&r.v>.05&&r.angle!=null){
+ const [x,y]=forecast(r,.28),angle=Math.atan2(x-r.x,y-r.y)
+ const turn=Math.acos(Math.max(-1,Math.min(1,Math.cos(angle-r.angle*Math.PI/180))))
+ if(turn>.25)desired=Math.min(desired,.34/turn)
+}
+r.v=target?round(Math.min(slow?.72:3,r.cap,r.v+.32,Math.max(r.v-.42,desired))):0
+let left=r.v/10
+while(left>0&&idx<path.length){let [x,y,action]=path[idx];if(action){r.deck=action;r.jumpFrom??=[r.x,r.y]}let a=x-r.x,b=y-r.y,d=Math.hypot(a,b)
+// Limit the frame to the last legal waypoint if a chord cuts a corner.
+const fraction=d?Math.min(1,left/d):1
+if(!zoneClear(i,old.x,old.y,r.x+a*fraction,r.y+b*fraction)){
+ if(idx===0&&!r.deck){
+  const end=path.at(-1)
+  path=route(r,end[0],end[1],i)||[];r.v=0
+ }
+ break
+}
+if(d<=left){r.x=x;r.y=y;left-=d;idx++;if(action){r.deck=false;r.jumpFrom=null;r.jumps=(r.jumps||0)+1;left=0}}else{r.x+=a*left/d;r.y+=b*left/d;left=0}}
+if(old.deck==='跳跃'&&!r.deck&&Math.abs(old.x-r.x)>.001&&r.lane===1&&((r.x>10&&r.x<12)||(r.x>16&&r.x<18)))r.defUntil=n+301
+if(r.x!==old.x||r.y!==old.y)r.angle=Math.round((Math.atan2(r.x-old.x,r.y-old.y)*180/Math.PI+360)%360);r.path=path.slice(idx);if(!r.path.length)r.deck=false;if(!r.path.length){r.v=0;if(path.length)r.wait=r.dwell||0};return r})
+let next={robots:reserve(f.robots,robots,n),teams:f.teams.map(v=>({...v,flights:v.flights.slice(),payouts:v.payouts.slice()})),decision:f.decision,data:{...f.data},events:[]};next.robots.forEach((r,i)=>{const a=f.robots[i];r.crossing=terrainTransit(a,r);r.still=r.h&&Math.hypot(r.x-a.x,r.y-a.y)<.002?(a.still||0)+1:0})
+planActions(next,n+1);battle(next,n+1)
+next.robots.forEach((r,i)=>{
+ const prev=f.robots[i]
+ if(r.max>prev.max&&prev.h)next.events.push(r.id+' 升级 · 血量上限和当前血量 +'+(r.max-prev.max))
+})
+settle(next,n+1);F.push(next)}n++;if(n===K||now().ended)pause()}
+function seek(i){pause();i=Math.min(K,Math.max(0,Math.round(i)||0));n=Math.min(F.length-1,i);while(n<i&&!now().ended)tick();render()}
+function sample(t,i){let p=i<4?t-t%10:t,h=i<4?Math.ceil(Math.floor(t*3/10)*10/3):t,r=F[p].robots[i];return {id:r.id,x:r.x,y:r.y,h:F[h].robots[i].h,pos_ms:p*100,hp_ms:h*100}}
+let fields=[]
+
+for(let [code,[name,hz,desc,list]] of Object.entries(G))for(let [key,tip,link] of list)fields.push({code,name,key,tip,link,id:code+'/'+key})
+$('total').textContent=fields.length+' 项 · 26 组'
+__MOTION__
+__ENGINE__
+function read(f,t,a,values){if(a.link){let v=f.robots[ids.indexOf(a.link.slice(0,2))][a.link[2]];return a.code==='0x0A01'?Math.round(v*100):round(v)}
+return f.data[a.id]??(values||liveValues(f,t))[a.id]??null}
+const field=()=>fields.find(a=>a.id===$('field').value)
+function search(group=false){let s=$('query').value.trim().toLowerCase(),arr=fields.filter(a=>(a.code+a.name+a.key).toLowerCase().includes(s))
+if(!group)$('group').replaceChildren(...[...new Set(arr.map(a=>a.code))].map(k=>new Option(k+' '+G[k][0],k)))
+$('field').replaceChildren(...arr.filter(a=>a.code===$('group').value).map(a=>new Option(a.key,a.id)));syncField()}
+function syncField(){let a=field();$('hint').textContent=a?G[a.code][1]+' · '+(a.tip||G[a.code][2]):'没有匹配字段';$('set').disabled=!a;$('clear').disabled=!a||!!a.link;$('value').value=a?read(now(),n,a)??'':'';$('actual').textContent=a?.link?'关联地图':''}
+$('query').oninput=()=>search();$('group').onchange=()=>search(true);$('field').onchange=syncField
+function change(i,x,y,h,cap){let r=now().robots[i]
+if(![x,y,h,cap].every(Number.isFinite)||!Number.isInteger(h)||h<0||h>65535||cap<0||cap>3)return msg('血量须为 0–65535 整数，速度上限为 0–3 m/s。')
+if((x!==r.x||y!==r.y)&&forbidden(i,x,y))return msg(ids[i]+' 无法放置，车体会触及'+forbidden(i,x,y))
+if(r.lane===1&&terrain(x,y)===3&&(x!==r.x||y!==r.y))return msg('串联腿请选跳点两侧的落地区域。')
+if((x!==r.x||y!==r.y)&&(!valid(terrain(x,y),i,r.lane)||!valid(grid[ix(x,y)],i,r.lane)))return msg('当前构型不能进入该地形。')
+if(now().robots.some((b,k)=>k!==i&&Math.hypot(x-b.x,y-b.y)<spacing))return msg('位置与其他机器人重叠，请保持至少 0.8 m 间距。')
+j=i;edit(ids[i]+' 位置 '+round(x)+', '+round(y)+' m · '+h+' HP · 限速 '+cap,f=>{let u=f.robots[i];if(x!==u.x||y!==u.y){u.job=null;u.deck=false;u.jumpFrom=null;u.path=[];u.v=0;u.scan=null;u.returning=false}Object.assign(u,{x,y,h,cap,blocked:0,v:h?Math.min(cap,u.v):0})})}
+$('apply').onclick=()=>{let r=now().robots[j],v=k=>$(k).valueAsNumber;change(j,v('x')===round(r.x)?r.x:v('x'),v('y')===round(r.y)?r.y:v('y'),v('h'),v('speed'))}
+$('set').onclick=()=>{let a=field(),v=$('value').value.trim();if(!v)return msg('请输入字段值。')
+if(a.link){let i=ids.indexOf(a.link.slice(0,2)),r={...now().robots[i]};r[a.link[2]]=Number(v)/(a.code==='0x0A01'?100:1);return change(i,r.x,r.y,r.h,r.cap)}
+if(a.code==='0x0003'&&/基地血量|前哨血量|累计控制度/.test(a.key)){
+ const key=a.key.includes('基地')?'base':a.key.includes('前哨')?'post':'control'
+ const side=Number(/^B|^对方/.test(a.key)),max={base:10000,post:1000,control:1680}[key]
+ if(!/^\d+$/.test(v)||+v>max)return msg('请输入 0–'+max+' 的整数')
+ return edit(a.id+' = '+v,f=>{
+  const team=f.teams[side];delete f.data[a.id]
+  if(key==='post'&&!Number(v)&&team.post)destroyPost(f,side,1-team.owner)
+  else team[key]=Number(v)
+  if(key==='base'){f.ended=false;f.winner=0;settle(f,n)}
+ })
+}
+if(a.code==='0x0A04'&&a.key.includes('金币')||a.code==='0x0A03'||a.id==='0x0208/17mm允许发弹量'||a.id==='0x0208/己方剩余金币'||a.id==='0x0202/17mm热量'){
+ if(!/^\d+$/.test(v)||+v>65535)return msg('请输入 0–65535 的整数')
+ return edit(a.id+' = '+v,f=>{if(a.code==='0x0A03')f.robots[4+'1347'.indexOf(a.key[0])].ammo=+v
+ else if(a.code==='0x0202')f.robots[3].heat=+v
+ else if(a.key.includes('金币')){
+  const team=f.teams[+(a.code==='0x0A04')]
+  delete f.data[a.id]
+  if(a.key.includes('累计')){team.total=+v;team.gold=Math.min(team.gold,+v)}
+  else{team.gold=+v;team.total=Math.max(team.total,+v)}
+ }
+ else f.robots[3].ammo=+v})
+}
+edit(a.id+' = '+v,f=>f.data[a.id]=/^[-+]?\d+(\.\d+)?$/.test(v)&&a.code!=='0x0A06'&&Number.isSafeInteger(Math.trunc(+v))?+v:v)}
+$('clear').onclick=()=>{let a=field();edit('清除 '+a.id,f=>delete f.data[a.id])}
+function decide(v){let r=now().robots[3];if(r.deck==='跳跃')return edit('跳跃中标注 · '+v,f=>f.decision=v);let p=v==='进攻'?route(r,23.8,7.5,3):v==='回家防御'?route(r,4.1,7.5,3):v==='原地等待'?[]:r.path
+if(!p)return msg('当前无可达路线。');j=3;edit('哨兵决策 · '+v,f=>{f.decision=v;let u=f.robots[3];if(['进攻','回家防御','原地等待'].includes(v))clearPlan(u);u.path=p;if(v==='原地等待')u.auto=false
+else if(v==='进攻'||v==='回家防御'){u.auto=u.lane!==3;u.wait=0;u.leg=0;u.stage=v;u.dwell=12}
+u.returning=false;if(!p.length)u.v=0})}
+function choices(){try{localStorage.rm27choices=JSON.stringify(opts)}catch{msg('浏览器禁止本地存储，请保存工程。')}
+$('dec').replaceChildren(...opts.map(v=>{let b=document.createElement('button');b.textContent=v;b.onclick=()=>decide(v);return b}))}
+$('add').onclick=()=>{let v=$('custom').value.trim();if(!v)return msg('请填写决策名称。');if(!opts.includes(v))opts.push(v);$('custom').value='';decide(v);choices();render()}
+$('custom').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('add').click()}
+function point(e){let b=cv.getBoundingClientRect();return [round((e.clientX-b.left)*28/b.width),round((b.bottom-e.clientY)*15/b.height)]}
+cv.onmousemove=e=>{
+ const [x,y]=point(e),i=picking?+$('planCar').value:j
+ const blocked=$('mask').checked&&forbidden(i,x,y)
+ $('coords').textContent=x+' , '+y+' m'+(blocked?' · '+ids[i]+' 会触及'+blocked:'')
+}
+const shown=i=>$('view').selectedIndex?sample(n,i):now().robots[i]
+cv.onclick=e=>{pause();if(picking){const [px,py]=point(e),blocked=forbidden(+$('planCar').value,px,py)
+if(blocked)return msg('车体会触及'+blocked+'，请重新选点或按 Esc 取消。')
+picking(px,py);picking=null;draw();$('planner').showModal();return}let [x,y]=point(e),i=ids.findIndex((_,k)=>Math.hypot(shown(k).x-x,shown(k).y-y)<.44)
+if(i>=0){if(pending)cancelPoint();j=i;render();return}
+let r=now().robots[j];if($('mode').selectedIndex)return change(j,x,y,r.h,r.cap)
+if(r.deck==='跳跃')return msg('请在落地后修改路线。');if(forbidden(j,x,y))return msg(ids[j]+' 不能进入或触及'+forbidden(j,x,y));let path=route(r,x,y,j);if(!path)return msg('目的地不可达，请避开禁行区。')
+previewPoint(r,x,y,path)}
+$('stop').onclick=()=>now().robots[j].deck?msg('请在落地后停车。'):edit(ids[j]+' 停车',f=>Object.assign(f.robots[j],{plan:null,aim:null,job:null,path:[],v:0,auto:false,returning:false}))
+$('resume').onclick=()=>edit(ids[j]+' 恢复巡行',f=>{
+ let r=f.robots[j];if(r.deck)return;clearPlan(r);if(r.lane==null||r.lane===3)r.lane=0
+ Object.assign(r,{auto:true,returning:false,wait:0,leg:0});nextLeg(r,j)
+})
+function draw(){let c=ctx;c.setTransform(2,0,0,2,0,0);if(bg.naturalWidth)c.drawImage(bg,46,62,1120,600,0,0,1120,600)
+function line(p){c.beginPath();for(let [x,y] of p)c.lineTo(x*40,600-y*40)}
+if($('mask').checked)for(let [list,color] of [[walls,'#040913cc'],[stairs,'#ac79ffbd'],[holes,'#17ffc98c'],[rough,'#ffa4179c']])for(let p of list){line(p);c.closePath();c.fillStyle=color;c.fill();c.strokeStyle=color.slice(0,7);c.lineWidth=2;c.stroke()}
+if($('mask').checked)paintZones(c,picking?+$('planCar').value:j,line)
+if($('mask').checked&&now().robots[j].lane===1){
+ for(const [p,q,label] of jumpMarks){
+ line([p,q]);c.strokeStyle='#e6abff';c.lineWidth=3;c.stroke()
+ for(const [x,y] of [p,q]){c.fillStyle='#e6abff';c.fillRect(x*40-4,600-y*40-4,8,8)}
+ }}
+c.textAlign='center';c.font='bold 15px sans-serif'
+for(let [x,y,t] of [[1.5,1.6,'补给'],[1.5,12.3,'制高点'],[6.57,7.5,'堡垒'],[10.9,3.6,'前哨'],[6.45,1,'起伏'],[9.35,2.1,'公路洞'],[14,.53,'远洞'],[14.8,1.55,'近洞'],[2.5,7.5,'基地'],[5.4,13,'梯形高地'],[12.6,5,'中央高地']])for(let k of [0,1]){let a=(k?28-x:x)*40,b=(k?y:15-y)*40;c.fillStyle='#091422ce';let w=c.measureText(t).width+10;c.fillRect(a-w/2,b-11,w,22);c.fillStyle='#eef6ff';c.fillText(t,a,b+5)
+ if(t==='堡垒'&&now().teams[k].front!==k){
+  const sec=Math.max(...now().robots.slice((1-k)*4,(2-k)*4).map(r=>r.fort||0))/10
+  c.fillStyle='#ffca71';c.fillText(now().teams[k].open?'已开甲':n<1800?'守方可用':sec.toFixed(1)+'/10s',a,b+27)
+ }
+ if(t==='基地'||t==='前哨'){
+  const v=now().teams[k],hp=t==='基地'?v.base:v.post
+  if(t==='基地'){a+=k?56:-56;b-=22}
+  c.fillStyle='#05101f';c.fillRect(a-32,b+12,64,19)
+  c.fillStyle='#fff';c.fillText(String(hp),a,b+27)
+  c.fillStyle=(t==='基地'?k:v.owner)?'#539cff':'#ff6060';c.fillRect(a-32,b+31,64*hp/(t==='基地'?10000:1000),4)
+ }
+}
+if(!$('view').selectedIndex){let r=shown(j);line([[r.x,r.y],...r.path]);c.strokeStyle='#83ffdc';c.lineWidth=3;c.setLineDash([7,5]);c.stroke();c.setLineDash([])}
+if(pending){line([...pending.path]);c.strokeStyle='#ffcf61';c.lineWidth=3;c.stroke();c.beginPath();c.arc(pending.x*40,600-pending.y*40,9,0,7);c.stroke()}
+if(!$('view').selectedIndex)drawSystems(c,now())
+if(!$('view').selectedIndex)for(let r of now().robots)if(r.shot===n&&!(r.deployed&&r.target>=10&&r.target<12)){
+ const b=r.target===12?{x:14,y:7.5}:now().robots[r.target]||structure(r.target);line([[r.x,r.y],[b.x,b.y]]);c.strokeStyle=b.hit===n?'#ffd052':'#ffffff6b';c.lineWidth=2;c.stroke()
+}
+for(let i of [...ids.keys()].sort((a,b)=>(a===j)-(b===j))){let r=shown(i),x=r.x*40,y=600-r.y*40;c.beginPath();c.arc(x,y,16,0,7);c.fillStyle=!r.h?'#576170':i<4?'#ef474c':'#2378f3';c.fill();c.strokeStyle=r.deck==='跳跃'?'#e5a1ff':i===j?'#71ffce':'white';c.lineWidth=i===j?5:2;c.stroke();c.fillStyle='white';c.font='bold 19px sans-serif';c.fillText(r.id[1],x,y+6);let a=Math.max(30,Math.min(1090,x)),b=y<43?y+24:y-41;c.fillStyle='#081320';c.fillRect(a-29,b,58,20);c.fillStyle='white';c.font='bold 14px monospace';c.fillText(r.h,a,b+15);c.fillStyle='#53ebb6';c.fillRect(a-29,b+18,58*Math.min(1,r.h/now().robots[i].max),3)}}
+function passageNames(r){
+ const names=[]
+ let last=''
+ for(const [x,y,jump] of [[r.x,r.y],...r.path]){
+  const k=holes.findIndex(p=>inside(p,x,y))
+  const name=jump?(y<4||y>11?'公路台阶':'二级台阶'):k>=0?['公路洞','远洞','近洞'][k>>1]:terrain(x,y)===2?'起伏路段':''
+  if(name&&name!==last)names.push(name)
+  last=name
+ }
+ return names.join(' → ')
+}
+function render(){let f=now(),r=f.robots[j]
+f.teams.forEach((v,k)=>{$('rune'+k).textContent=runeStatus(v,k,n);$('ctrl'+k).textContent=v.control;$('cash'+k).textContent=v.gold+' / '+v.total})
+$('planStatus').textContent=f.robots.filter(b=>b.plan).map(b=>b.id+' · '+b.plan.name+' '+(b.step+1)+'/'+b.plan.steps.length+' · '+b.stage).join('　')
+$('planStop').disabled=!r.plan
+systemPanel(f,r);draw()
+$('passages').textContent=(fireLocked(r)?'跨地形禁射 · ':r.surface?r.surface+' · ':'')+'当前路径 · '+(passageNames(r)||(r.path.length?'普通路面':'无移动目标'))
+$('time').value=$('frame').value=n;$('clock').textContent=fmt(n);$('count').textContent='/ 07:00.0 · '+n+' 帧 · 种子 '+(r.seed??0);$('who').textContent=r.id+' '+['重装','步兵','步兵','哨兵'][j%4];$('status').textContent=(lanes[r.lane]||'手动')+' · '+(!r.h?'血量为零':!r.cap?'限速为零':r.blocked||r.avoiding?'提前避让':r.job?r.job+' · '+((r.progress||0)/10).toFixed(1)+' s':r.returning?'回家补给':r.deck==='跳跃'?'跳跃中':r.deployed?(protectedBase(f.teams[1-(j>>2)],1-(j>>2))?'已部署 · 对方基地免伤':!r.ammo?'已部署 · 无弹':'部署吊射'):r.vulnerable?'占堡垒 · 易伤 100%':r.path.length?r.stage||'移动':station(r,j)?r.stage:r.auto?'短停':'停车')
+$('live').textContent=r.v.toFixed(2)+' m/s'
+for(let k of ['x','y','h','speed'])$(k).value=round(k==='speed'?r.cap:r[k])
+$('current').textContent=f.decision||'未标注';for(let b of $('dec').children)b.className=b.textContent===f.decision?'sel':''
+for(let i=0;i<8;i++){let b=$('team').children[i],u=shown(i);b.className=i===j?'sel':'';b.firstChild.textContent=ids[i]+'　'+u.h+' HP';b.lastChild.textContent=u.x.toFixed(2)+' , '+u.y.toFixed(2)+' m';let bot=f.robots[i],buff=effects(bot,i,n);b.children[1].max=bot.max;b.children[1].value=u.h;b.lastChild.innerText+="\n"+bot.ammo+" 发 · 热 "+Math.round(bot.heat)+"\n"+(!bot.h?"复活 "+bot.rev:bot.returning?"回家补给":immune(bot,i,n)?"无敌":("防 "+buff.def+"% · 冷却 +"+buff.extra))}
+const eff=effects(r,j,n)
+$('detail').innerText=[r.id,eff.z||'普通区域',r.weak?'虚弱':'',eff.peace&&r.h?'脱战':'',r.coolUntil>n?'穿洞冷却剩 '+Math.ceil((r.coolUntil-n)/10)+' s':'',Math.max(r.combo,r.defUntil)>n?'防御剩 '+Math.ceil((Math.max(r.combo,r.defUntil)-n)/10)+' s':'',r.returning&&!r.path.length&&!r.ammo?'等待补弹额度':''].filter(Boolean).join(' · ')
+$('stats').innerText=(f.winner?teamName[f.winner-1]+'方获胜\n':f.ended?'平局\n':'')+f.teams.map((v,k)=>teamName[k]+'方 · 控制度 '+v.control+' · '+(f.robots[k*4].artillery?'吊射型':'进攻型')+'\n基地 '+v.base+' · '+(protectedBase(v,k)?'免伤 ':'')+(v.open?'已开甲':'闭甲 '+(Math.max(...f.robots.slice((1-k)*4,(2-k)*4).map(r=>r.fort||0))/10).toFixed(1)+'/10s')+'\n前哨 '+v.post+' · '+teamName[v.front]+(v.temp?'临时':'完全')+'控制 · '+(v.rotating?'旋转':'停转')+'\n'+v.gold+' / '+v.total+' 金币 · '+v.damage+' 伤害 · 装配 '+v.level+' 级 · 每 10 秒 +'+rates(v).reduce((a,b)=>a+b,0)+' 金币 · 命中 '+(v.fired?(100*v.hits/v.fired).toFixed(1)+'%':'—')).join('\n')
+if($('all').open)$('values').innerText=Object.entries(row(n).fields).map(([k,v])=>k+'　'+(v??'—')).join('\n')
+let lines=[];for(let t=n;t>=0&&lines.length<6;t--)for(let e of F[t].events)lines.unshift(fmt(t)+' '+e)
+$('log').innerText=lines.join('\n')||'当前没有人工编辑';syncField()}
+ids.forEach((_,i)=>{let b=document.createElement('button');b.innerHTML='<strong></strong><progress max=400></progress><small></small>';b.firstChild.style.color=i<4?'#ff8589':'#78b7ff';b.children[1].style.accentColor=b.firstChild.style.color;b.onclick=()=>{pause();j=i;render()};$('team').append(b)})
+$('play').onclick=()=>{if(pending)cancelPoint();if(run)return pause();if(n===K||now().ended)return msg('本局结束，可回看或新建场景。');run=true;$('play').textContent='暂停'}
+for(let k of ['x','y','h','speed','frame','query','field','value','group','custom'])$(k).onfocus=pause
+$('back').onclick=()=>seek(n-1);$('next').onclick=()=>seek(n+1);$('jump').onclick=()=>seek(+$('frame').value);$('time').oninput=e=>seek(+e.target.value)
+$('view').onchange=render;$('mask').onchange=()=>{$('zoneKey').hidden=!$('mask').checked;draw()};$('reset').onclick=()=>{pause();selectors.forEach((s,i)=>s.value=now().robots[i].lane??defaults[i]);for(let k of [0,1])$('heavy'+k).value=now().robots[k*4].artillery?'吊射型':'进攻型';$('config').showModal()};$('fork').onclick=()=>{fork();render()}
+$('branch').onchange=e=>{F=B[+e.target.value];seek(F.length-1)}
+function download(name,data){pause();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(data));a.download='RM27-'+B.indexOf(F)+'-'+name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+$('project').onclick=()=>download('工程.json',[JSON.stringify({version:2,opts,library,F,n})])
+$('open').onclick=()=>$('file').click()
+$('file').onchange=async e=>{pause();try{let p=JSON.parse(await e.target.files[0].text());if(p.version===1)for(let f of p.F){f.teams=[economy(),economy()];f.robots.forEach((r,i)=>{let h=r.h;initRobot(r,i);r.h=h;r.path=[]})}if(![1,2].includes(p.version)||!p.F?.length||p.F.length>K+1||!p.F.every(f=>f.robots?.length===8&&f.data&&Array.isArray(f.events)&&f.robots.every((r,i)=>r.id===ids[i]&&Array.isArray(r.path)&&[r.x,r.y,r.h,r.cap,r.v].every(Number.isFinite))))throw Error()
+if(!p.F.every(f=>separated(f.robots)))return msg('工程包含车辆重叠帧，无法载入。')
+for(let f of p.F)f.robots=f.robots.map((r,i)=>({...initRobot({},i),...r}))
+for(let f of p.F)f.teams=f.teams.map((team,k)=>({...economy(),order:assemblyOrder(k),...initialField(k),...team}))
+for(const item of p.library||[])if(ids[item.i]&&Array.isArray(item.steps)&&item.steps.length&&!library.some(x=>x.i===item.i&&x.name===item.name))library.push(item)
+try{localStorage.rm27plans=JSON.stringify(library)}catch{}
+refreshPlans();opts=[...new Set([...opts,...p.opts])];choices();use(p.F,'载入');seek(p.n);msg('已载入工程')}catch{msg('工程数据无效')}e.target.value=''}
+$('save').onclick=exportSet
+let last=performance.now()
+function loop(t){if(run){acc+=Math.min(300,t-last)*+$('rate').value;if(acc>=100){while(run&&acc>=100){acc-=100;tick()}render()}}last=t;requestAnimationFrame(loop)}
+$('all').ontoggle=render;bg.onload=draw;choices();fresh();search();requestAnimationFrame(loop)
+</script></html>

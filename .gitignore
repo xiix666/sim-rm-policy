@@ -1,0 +1,14 @@
+﻿/outputs/
+/dist/
+/__pycache__/
+*.pdf
+*.xlsx
+*.db
+*.sqlite*
+*.png
+*.html
+*.zip
+/.venv/
+/probe_base.py
+/check_assembly.py
+/规则*.md
