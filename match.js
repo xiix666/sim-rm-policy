@@ -251,24 +251,31 @@ function liveValues(f,t){
    pack(14,[...Array(22).keys(),22,24,26,28])])
  return d
 }
-function row(t){
+function row(t,withPose=false){
  let values={},cache=new Map()
  for(let a of fields){
   let hz=parseInt(G[a.code][1]),i=[1,3,10].includes(hz)?Math.ceil(Math.floor(t*hz/10)*10/hz):t
   if(!cache.has(i))cache.set(i,liveValues(F[i],i))
   values[a.id]=read(F[i],i,a,cache.get(i))
  }
- return {fields:values,decision:F[t].decision}
+ const sample={fields:values,decision:F[t].decision}
+ if(withPose){
+  const order=F[t].robots[3].poseOrder
+  sample.pose=order?.pose??null
+  sample.enhanced=order?Number(order.enhanced):null
+ }
+ return sample
 }
 function exportSet(){
  pause()
  let format=$('format').value,parts=[],csv=format==='csv'
+ const withPose=$('poseLabels').checked
  const quote=v=>v==null?'':'"'+String(v).replaceAll('"','""')+'"'
- if(csv)parts.push('\ufeff'+[...fields.map(a=>a.id),'decision'].map(quote).join(',')+'\r\n')
+ if(csv)parts.push('\ufeff'+[...fields.map(a=>a.id),'decision',...(withPose?['pose','enhanced']:[])].map(quote).join(',')+'\r\n')
  if(format==='json')parts.push('[')
  for(let t=0;t<F.length;t++){
-  let obj=row(t)
-  parts.push(csv?[...Object.values(obj.fields),obj.decision].map(quote).join(',')+'\r\n':JSON.stringify(obj)+(format==='jsonl'?'\n':t<F.length-1?',':''))
+  let obj=row(t,withPose)
+  parts.push(csv?[...Object.values(obj.fields),obj.decision,...(withPose?[obj.pose,obj.enhanced]:[])].map(quote).join(',')+'\r\n':JSON.stringify(obj)+(format==='jsonl'?'\n':t<F.length-1?',':''))
  }
  if(format==='json')parts.push(']')
  download('模型数据.'+format,parts)

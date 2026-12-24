@@ -30,3 +30,9 @@ python -m playwright install chromium
 python test_feedback.py
 python test_demo.py
 ```
+
+## 哨兵标注
+
+红 7 快捷标签和双方 7 号的每个决策步骤均可选姿态与强化。步骤开始时申请切换，冷却期间自动等待切换，移动继续。强化额度用完后以普通姿态执行。选择保持当前不会发出新姿态指令。
+
+默认导出红 7 的 decision、pose（1 进攻、2 防御、3 移动）和 enhanced（1 强化、0 普通）。后两项是当前请求的标签，无请求时为 null（CSV 留空）。实际生效状态见 fields 中的 0x020D。取消勾选“姿态标签”即可导出原格式。

@@ -85,6 +85,7 @@ with sync_playwright() as pw:
  p.set_input_files('#file',dl.value.path());p.wait_for_function('n===20')
  assert ev('now().robots[3].h===315')
  import json
+ p.uncheck('#poseLabels')  # Legacy dataset schema
  with p.expect_download() as export:p.click('#save')
  records=[json.loads(line) for line in export.value.path().read_text(encoding='utf8').splitlines()]
  assert len(records)==21 and records[-1]['fields']['0x0208/己方剩余金币']==72

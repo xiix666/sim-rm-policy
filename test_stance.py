@@ -1,3 +1,4 @@
+import csv, io, json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from browser_config import edge_path
@@ -34,6 +35,24 @@ with sync_playwright() as pw:
     assert ev("""F[1].robots[7].posePending && F[49].robots[7].pose===1 &&
       F[50].robots[7].pose===3 && !F[50].robots[7].enhanced &&
       F[50].robots[3].pose===2 && now().decision==='守点'""")
+    ev("requestPose(now().robots[3],{pose:1,enhanced:false},n,now());requestPose(now().robots[3],{pose:3,enhanced:true},n,now())")
+    assert ev("now().robots[3].pose===1&&row(n,true).pose===3")
+    for fmt in ('jsonl','json','csv'):
+        p.select_option('#format',fmt)
+        with p.expect_download() as dl:
+            p.click('#save')
+        data=dl.value.path().read_text(encoding='utf-8-sig')
+        if fmt=='csv':
+            rows=list(csv.DictReader(io.StringIO(data)))
+            assert (rows[-1]['pose'],rows[-1]['enhanced'])==('3','1')
+        else:
+            rows=json.loads(data) if fmt=='json' else [json.loads(line) for line in data.splitlines()]
+            assert rows[-1]['pose']==3 and rows[-1]['enhanced']==1
+            assert rows[1]['pose']==2 and len(rows[1]['fields'])==211
+    p.uncheck('#poseLabels')
+    with p.expect_download() as dl:
+        p.click('#save')
+    assert len(next(csv.reader(io.StringIO(dl.value.path().read_text(encoding='utf-8-sig')))))==212
     p.reload()
     ev('openPlan(library[0])')
     assert p.locator('#steps .posePicker input').first.is_checked()
