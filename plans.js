@@ -54,10 +54,14 @@ function matchesOrder(r,i,target){
  if(target<10)return aim==='前哨站'&&target===8+enemy
  return target===10+enemy&&(aim==='基地'||aim==='吊射基地'&&r.deployed)
 }
+function stepReady(s,f,r,i,t){
+ const conditions=[s,...(s.extra||[])]
+ return conditions[s.mode==='全部满足'?'every':'some'](c=>planCondition({...c,aim:s.aim},f,r,i,t))
+}
 function clearPlan(r){
  if(!r.plan)return
  if(r.job?.startsWith('装配')){r.job=null;r.progress=0}
- r.auto=r.priorAuto;r.plan=null;r.aim=null;r.deployed=false;r.arrived=null;r.planGoal=null;r.wait=0;r.path=[]
+ r.refilling=false;r.auto=r.priorAuto;r.plan=null;r.aim=null;r.deployed=false;r.arrived=null;r.planGoal=null;r.wait=0;r.path=[]
 }
 function advancePlan(r,i,f,t){
  const p=r.plan,s=p.steps[r.step],v=f.teams[i>>2]
@@ -69,6 +73,27 @@ function advancePlan(r,i,f,t){
  }
  r.auto=false
  r.planGoal??=planPoint(s,i,r)
+ // Interrupt before evaluating actions or completion, even while approaching.
+ if(s.supply==='优先补给'&&!r.deck&&!r.crossing&&!r.refilling&&s.place!=='补给区'&&!assemblyLevel(s)&&
+    (r.h<.3*r.max||(!r.ammo&&(i%4||r.installed)))){
+  r.refilling=true;r.path=[];r.arrived=null;r.retryAt=0;r.deployed=false
+ }
+ if(r.refilling){
+  r.aim='不射击'
+  if(r.deck)return false
+  if(zone(r,i)==='补给区'){
+   r.path=[]
+   if(r.h<.85*r.max||(!r.ammo&&(i%4||r.installed))||r.weak){
+    r.stage=r.h<.85*r.max||r.weak?'补给中 · 等待恢复':'补给中 · 等待弹量或金币'
+    return true
+   }
+   r.refilling=false;r.retryAt=0
+  }else{
+   if(!r.path.length&&t>=r.retryAt){r.path=route(r,...depot(i),i)||[];r.retryAt=t+10}
+   r.stage=r.path.length?'优先补给 · 返回补给区':'补给区不可达 · 重试中'
+   return !r.path.length
+  }
+ }
  const [x,y]=r.planGoal
  if(!r.deck&&Math.hypot(x-r.x,y-r.y)>.045){
   if(!r.path.length&&t>=(r.retryAt||0)){
@@ -80,12 +105,12 @@ function advancePlan(r,i,f,t){
  if(r.deck)return false
  r.path=[];r.v=0;r.aim=s.aim;r.arrived??=t
  r.deployed=s.aim==='吊射基地'&&r.installed&&atArtillery(r,i)
- r.stage=s.aim+' · 等待'+s.until
+ r.stage=s.aim+' · 等待'+[s,...(s.extra||[])].map(c=>c.until).join(s.mode==='全部满足'?' 且 ':' 或 ')
  if(s.aim==='能量机关'&&!atRune(r,i))r.stage='看不到己方符面 · 请调整站位'
  if(s.aim==='吊射基地'&&!r.deployed)r.stage='需安装发射机构并到达己方高地'
  const expired=s.timeout>0&&t-r.arrived>=s.timeout*10
  if(!expired&&s.action!=='无'&&!r.actionDone){r.stage='等待'+s.action;return true}
- if(expired||planCondition(s,f,r,i,t)){
+ if(expired||stepReady(s,f,r,i,t)){
   if(assemblyLevel(s)){r.job=null;r.progress=0}
   r.step++;r.planGoal=null;r.arrived=null;r.aim=null;r.actionDone=false;r.retryAt=0
   if(r.step>=p.steps.length){
@@ -97,7 +122,7 @@ function advancePlan(r,i,f,t){
 }
 function planActions(f,t){
  f.robots.forEach((r,i)=>{
-  if(!r.plan||r.actionDone)return
+  if(!r.plan||r.actionDone||r.refilling&&r.h)return
   const s=r.plan.steps[r.step],a=actions.indexOf(s.action),k=i>>2
   if(a>=10)return
   if(a===9&&!r.h){r.actionDone=buyLife(f,i,t);return}
@@ -136,22 +161,48 @@ function planOptions(el){
 $('planCar').onchange=()=>{
  for(const el of $('steps').children){
   planOptions(el)
+  for(const row of el.querySelectorAll('.extra'))row.refresh()
   el.querySelector('[data-k=place]').onchange()
  }
 }
 function planRow(s={}){
  const el=document.createElement('div');el.className='planRow'
- el.innerHTML='<section><b></b><select aria-label="目的地" data-k="place"></select><button class="pick">地图选点</button><input aria-label="x" type="number" step=".05" data-k="x" placeholder="X"><input aria-label="y" type="number" step=".05" data-k="y" placeholder="Y"><button class="up">↑</button><button class="remove">删除</button></section><section>攻击<select data-k="aim"></select>操作<select data-k="action"></select></section><section>转下一步<select data-k="until"></select><input data-k="value" type="number" min="0" title="条件数值">超时跳过 / 秒<input data-k="timeout" type="number" min="0" title="0 为无限等待"></section>'
+ el.innerHTML='<section><b></b><select aria-label="目的地" data-k="place"></select><button class="pick">地图选点</button><input aria-label="x" type="number" step=".05" data-k="x" placeholder="X"><input aria-label="y" type="number" step=".05" data-k="y" placeholder="Y"><button class="up">↑</button><button class="remove">删除</button></section><section>攻击<select data-k="aim"></select>操作<select data-k="action"></select></section><section>转下一步<select data-k="mode"><option>任一满足</option><option>全部满足</option></select><select data-k="until"></select><input data-k="value" type="number" min="0" title="条件数值">超时跳过 / 秒<input data-k="timeout" type="number" min="0" title="0 为无限等待"></section><div class="extras"></div><section><button class="more">＋ 条件</button><select data-k="supply"><option>按步骤执行</option><option>优先补给</option></select><small class="supplyNote">血量低于 30% 或空弹回家，补完返回原点重新计时</small></section>'
  const node=k=>el.querySelector('[data-k="'+k+'"]')
  planOptions(el)
- for(const k of ['place','aim','action','until','x','y','value','timeout'])if(s[k]!=null)node(k).value=s[k]
+ function addCondition(c={}){
+  const row=document.createElement('section');row.className='extra'
+  row.innerHTML='<select aria-label="附加条件"></select><input type="number" min="0" aria-label="附加数值"><button>移除条件</button>'
+  const [select,value,remove]=row.children
+  row.refresh=()=>{
+   const old=select.value||c.until
+   const list=checks.filter(x=>!['持续执行','到达'].includes(x)&&(x!=='装配完成'||+$('planCar').value%4===0))
+   select.replaceChildren(...list.map(x=>new Option(x,x)))
+   select.value=list.includes(old)?old:list[0];select.onchange()
+  }
+  value.value=c.value??5
+  select.onchange=()=>value.hidden=!checks.slice(15,20).includes(select.value)
+  remove.onclick=()=>row.remove()
+  row.refresh();el.querySelector('.extras').append(row)
+ }
+ el.querySelector('.more').onclick=()=>{
+  addCondition({until:'需要补给'});update()
+ }
+ for(const c of s.extra||[])addCondition(c)
+ for(const k of ['mode','supply','place','aim','action','until','x','y','value','timeout'])if(s[k]!=null)node(k).value=s[k]
  node('timeout').value=s.timeout||0;node('value').value=s.value??5
- const update=()=>{node('x').hidden=node('y').hidden=node('place').value!=='地图坐标';node('value').hidden=!checks.slice(15,20).includes(node('until').value)}
- node('place').onchange=node('until').onchange=update;update()
+ const update=()=>{
+  const supply=node('supply')
+  supply.disabled=node('place').value==='补给区'||node('place').value==='装配区'||actions.indexOf(node('action').value)>=10
+  if(supply.disabled)supply.selectedIndex=0
+  el.querySelector('.supplyNote').hidden=supply.selectedIndex!==1
+  node('x').hidden=node('y').hidden=node('place').value!=='地图坐标';node('value').hidden=!checks.slice(15,20).includes(node('until').value)}
+ node('supply').onchange=node('place').onchange=node('until').onchange=update;update()
  node('action').onchange=()=>{
   if(actions.indexOf(node('action').value)>=10){
-   node('place').value='装配区';node('aim').value='不射击';node('until').value='装配完成';update()
+   node('place').value='装配区';node('aim').value='不射击';node('until').value='装配完成'
   }
+  update()
  }
  node('aim').onchange=()=>{
   if(node('until').value==='到达')node('until').value=({'能量机关':'能量机关激活','前哨站':'前哨被摧毁或易主','不射击':'到达'})[node('aim').value]||'持续执行'
@@ -205,7 +256,7 @@ function runPlan(p){
 function savePlan(run){
  try{
   const name=$('planName').value.trim(),i=+$('planCar').value
-  const steps=[...$('steps').children].map(el=>Object.fromEntries([...el.querySelectorAll('[data-k]')].map(x=>[x.dataset.k,x.type==='number'?x.valueAsNumber:x.value])))
+  const steps=[...$('steps').children].map(el=>({extra:[...el.querySelectorAll('.extra')].map(row=>({until:row.children[0].value,value:row.children[1].valueAsNumber})),...Object.fromEntries([...el.querySelectorAll('[data-k]')].map(x=>[x.dataset.k,x.type==='number'?x.valueAsNumber:x.value]))}))
   if(!name||!steps.length)throw Error('请输入名称并至少添加一步')
   for(const [idx,s] of steps.entries()){
    if(assemblyLevel(s)){
@@ -217,6 +268,8 @@ function savePlan(run){
    if(s.place==='地图坐标'&&(!Number.isFinite(s.x+s.y)||!valid(terrain(s.x,s.y),i,now().robots[i].lane)))throw Error('第 '+(idx+1)+' 步坐标无效或地形不可达')
    if(s.aim==='能量机关'&&i%4===0)throw Error('重装不能打符')
    if(s.aim==='吊射基地'&&i%4!==0)throw Error('吊射仅限重装')
+   if(s.extra.length&&['持续执行','到达'].includes(s.until))throw Error('组合条件请将首项改为具体条件')
+   if(s.extra.some(c=>!(c.value>=0)))throw Error('请填写非负的附加条件数值')
    if(!(s.value>=0&&s.timeout>=0))throw Error('请填写非负数值')
    if(idx<steps.length-1&&s.until==='持续执行'&&!s.timeout)throw Error('持续执行需设置超时才能进入下一步')
   }

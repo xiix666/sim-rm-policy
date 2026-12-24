@@ -56,5 +56,28 @@ with sync_playwright() as pw:
    const visible=(x,y)=>{const [a,b]=pointAt(i>>2,x,y);return atRune({x:a,y:b},i)}
    return visible(9,7.55)&&visible(8,10.3)&&visible(12,11)&&!visible(19,7.5)&&!visible(1,7.5)
  })""")
+ ev("fresh(defaults,27);openPlan({name:'多条件',i:1,steps:parsePlan('开符')})")
+ p.click('.more')
+ p.select_option('[data-k=mode]','全部满足')
+ p.select_option('[data-k=supply]','优先补给')
+ p.select_option('.extra select','弹量不超过')
+ p.fill('.extra input','12')
+ p.click('#planSave')
+ p.reload()
+ assert ev("""(()=>{
+   fresh(defaults,27)
+   const plan=library.at(-1),s=plan.steps[0],f=now(),r=f.robots[1]
+   if(s.extra[0].value!==12||s.supply!=='优先补给')return false
+   Object.assign(r,{plan,step:0,ammo:10,arrived:20,planGoal:[9,7.55]})
+   if(stepReady(s,f,r,1,30)||!stepReady({...s,mode:'任一满足'},f,r,1,30))return false
+   f.teams[0].energyEnd=200
+   r.ammo=0
+   if(!stepReady(s,f,r,1,30))return false
+   advancePlan(r,1,f,30)
+   if(!r.refilling||r.step!==0||r.aim!=='不射击'||!r.path.length)return false
+   Object.assign(r,{x:2.75,y:1.2,h:r.max,ammo:100})
+   advancePlan(r,1,f,50)
+   return !r.refilling&&r.planGoal[0]===9&&r.path.length>0&&r.step===0
+ })()""")
  assert not errors,errors
  print('OK')
