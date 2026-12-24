@@ -296,7 +296,7 @@ function reserve(old,plans,t){
   if(!r.path.length&&a.auto)nextLeg(r,i)
   if(r.deck&&r.blocked>=3&&r.jumpFrom){
    const goal=r.path[0];r.path=[[...r.jumpFrom,'跳跃']];r.jumpFrom=goal.slice(0,2);r.blocked=0
-  }else if(!r.deck&&r.blocked%4===1)yieldSpace(r,i,chosen,t)
+  }else if(!r.deck&&r.blocked%4===1)yieldSpace(r,i,old,t)
   chosen[i]=r
  }
  return chosen

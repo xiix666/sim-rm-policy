@@ -102,6 +102,13 @@ function anticipate(r,i,R,t){
  r.avoiding=false
  if(r.deck||!r.path.length||t<r.yieldUntil)return Infinity
  if(clearRoughConflict(r,i,R,t))return .72
+ const pair=encounter(r,i,R,t)
+ if(pair?.priority){
+  const b=R[pair.peer]
+  // Brake only for the remaining gap. reserve() still verifies swept distance.
+  r.avoiding=true
+  return Math.sqrt(4*Math.max(0,Math.hypot(b.x-r.x,b.y-r.y)-spacing-.07))
+ }
  const rough=r.lane===2&&(grid[ix(r.x,r.y)]===2||r.path.slice(0,6).some(p=>grid[ix(...p)]===2))
  if(r.v<.05&&r.avoidingSince!=null&&t-r.avoidingSince>=3){
   r.avoidingSince=null
@@ -114,6 +121,9 @@ function anticipate(r,i,R,t){
   const dt=k*.125,s=dt*speed,[x,y]=forecast(r,s)
   for(const b of nearby){
    const [u,v]=forecast(b,b.h?dt*b.v:0),gap=Math.hypot(x-u,y-v)
+   // A legal goal can be closer to a parked car than the cruising buffer.
+   if(!b.path.length&&gap>=spacing&&Math.hypot(x-r.x,y-r.y)<.65&&
+      Math.hypot(r.path.at(-1)[0]-r.x,r.path.at(-1)[1]-r.y)<.65)continue
    if(rough&&gap>=spacing+.035)continue
    if(gap>=1.01||gap>=Math.hypot(r.x-b.x,r.y-b.y)-.002)continue
    r.avoiding=true;r.avoidingSince??=t
@@ -156,9 +166,35 @@ function divert(r,i,R,predicted,bias,moving){
 }
 
 
+// Both controllers read the same previous frame. Only the yielding car
+// changes course; its peer keeps the corridor until the encounter clears.
+function encounter(r,i,R,t){
+ if(!r.path.length||r.deck||terrain(r.x,r.y)===2)return null
+ const [x,y]=forecast(r,1)
+ let closest=1.65,peer=-1
+ R.forEach((b,k)=>{
+  if(i===k||!b.h||!b.cap||!b.path.length||b.deck||terrain(b.x,b.y)===2)return
+  const dx=b.x-r.x,dy=b.y-r.y,d=Math.hypot(dx,dy)
+  if(d>=closest)return
+  const [u,v]=forecast(b,1)
+  const committed=b.yieldPeer===i&&b.yieldUntil>t
+  if(!committed&&((x-r.x)*dx+(y-r.y)*dy<=0||(u-b.x)*dx+(v-b.y)*dy>=0))return
+  peer=k;closest=d
+ })
+ if(peer<0)return null
+ const b=R[peer]
+ const active=b.yieldPeer===i&&b.yieldUntil>t
+ const swap=b.stuckPeer===i&&b.stuckUntil>t||r.stuckPeer===peer&&r.stuckUntil>t
+ return {peer,priority:active||(swap?i>peer:i<peer)}
+}
+
 // Commit to a free side or back-out corridor long enough to resolve close encounters.
 function yieldSpace(r,i,R,t){
  if(r.deck||!r.path.length)return false
+ if(t<r.yieldUntil)return false
+ const pair=encounter(r,i,R,t)
+ if(pair?.priority)return false
+ const peer=pair&&R[pair.peer],corridor=peer?[.5,1,1.5,2].map(s=>forecast(peer,s)):[]
  const goal=r.path.at(-1),near=R.filter((b,k)=>k!==i&&Math.hypot(b.x-r.x,b.y-r.y)<2.7)
  if(!near.length)return false
  // Never step sideways into the ribs or oscillate against a stationary wreck.
@@ -179,15 +215,18 @@ function yieldSpace(r,i,R,t){
    path.push([x,y])
    if(h<4)continue
    const space=Math.min(...near.map(b=>Math.hypot(x-b.x,y-b.y)))
-   const score=space+.055*h-.48*Math.hypot(x-gx,y-gy)+.12*Math.sin(k+i)
+   const clearance=Math.min(1.1,...corridor.map(([a,b])=>Math.hypot(x-a,y-b)))
+   const score=2.5*clearance+space+.055*h-.48*Math.hypot(x-gx,y-gy)+.12*Math.sin(k+i)
    if(score>best){way=path.slice();best=score}
   }
  }
- if(!way)return false
- const [x,y]=way.at(-1)
- const back=route({x,y,lane:r.lane},goal[0],goal[1],i)
- if(!back)return false
- r.path=way.concat(back);r.yieldUntil=t+Math.min(9,way.length);r.blocked=0;r.avoiding=true
+ const [x,y]=way?.at(-1)||[]
+ const back=way&&route({x,y,lane:r.lane},goal[0],goal[1],i)
+ if(!back){
+  if(pair){r.stuckPeer=pair.peer;r.stuckUntil=t+12}
+  return false
+ }
+ r.path=way.concat(back);r.yieldPeer=pair?.peer;r.yieldUntil=t+Math.min(9,way.length);r.blocked=0;r.avoiding=true
  return true
 }
 
