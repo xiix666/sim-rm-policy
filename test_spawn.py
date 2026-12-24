@@ -41,6 +41,8 @@ try:
     click('#create')
     assert not p.is_visible("#config"),p.inner_text("#spawnError")
     assert ev('now().robots[7].x===24.19&&now().robots[7].y===8&&Math.abs(now().robots[3].x-3.8)<.1&&now().robots[3].seed===27')
+    ev('change(3,5.2,6.4,400,2.7)')
+    assert ev('now().robots[3].x===3.8')
     ev('seek(10)')
     click('#reset')
     assert p.input_value('#startX7')=='24.19'

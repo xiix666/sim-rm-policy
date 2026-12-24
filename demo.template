@@ -406,6 +406,7 @@ function syncField(){let a=field();$('hint').textContent=a?G[a.code][1]+' · '+(
 $('query').oninput=()=>search();$('group').onchange=()=>search(true);$('field').onchange=syncField
 function change(i,x,y,h,cap){let r=now().robots[i]
 if(![x,y,h,cap].every(Number.isFinite)||!Number.isInteger(h)||h<0||h>65535||cap<0||cap>3)return msg('血量须为 0–65535 整数，速度上限为 0–3 m/s。')
+if(n===0&&(x!==r.x||y!==r.y)&&!insideLaunch(i,x,y))return msg(ids[i]+' 开局车体必须在己方启动区内')
 if((x!==r.x||y!==r.y)&&forbidden(i,x,y))return msg(ids[i]+' 无法放置，车体会触及'+forbidden(i,x,y))
 if(r.lane===1&&terrain(x,y)===3&&(x!==r.x||y!==r.y))return msg('串联腿请选跳点两侧的落地区域。')
 if((x!==r.x||y!==r.y)&&(!valid(terrain(x,y),i,r.lane)||!valid(grid[ix(x,y)],i,r.lane)))return msg('当前构型不能进入该地形。')
@@ -645,7 +646,7 @@ ids.forEach((_,i)=>{let b=document.createElement('button');b.innerHTML='<strong>
 $('play').onclick=()=>{if(pending)cancelPoint();if(run)return pause();if(n===K||now().ended)return msg('本局结束，可回看或新建场景。');run=true;$('play').textContent='暂停'}
 for(let k of ['x','y','h','speed','frame','query','field','value','group','custom'])$(k).onfocus=pause
 $('back').onclick=()=>seek(n-1);$('next').onclick=()=>seek(n+1);$('jump').onclick=()=>seek(+$('frame').value);$('time').oninput=e=>seek(+e.target.value)
-$('names').onchange=draw;$('view').onchange=render;$('mask').onchange=()=>{$('zoneKey').hidden=!$('mask').checked;draw()};$('reset').onclick=()=>{pause();selectors.forEach((s,i)=>s.value=now().robots[i].lane??defaults[i]);for(let k of [0,1])$('heavy'+k).value=now().robots[k*4].artillery?'吊射型':'进攻型';setStarts(F[0].robots.map(r=>[r.x,r.y]));chooseStart(j);$('config').showModal()};$('fork').onclick=()=>{fork();render()}
+$('names').onchange=draw;$('view').onchange=render;$('mask').onchange=()=>{$('zoneKey').hidden=!$('mask').checked;draw()};$('reset').onclick=()=>{pause();selectors.forEach((s,i)=>s.value=now().robots[i].lane??defaults[i]);for(let k of [0,1])$('heavy'+k).value=now().robots[k*4].artillery?'吊射型':'进攻型';setStarts(F[0].robots.every((r,i)=>insideLaunch(i,r.x,r.y))?F[0].robots.map(r=>[r.x,r.y]):defaultStarts());chooseStart(j);$('config').showModal()};$('fork').onclick=()=>{fork();render()}
 $('branch').onchange=e=>{F=B[+e.target.value];seek(F.length-1)}
 function download(name,data){pause();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(data));a.download='RM27-'+B.indexOf(F)+'-'+name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
 $('project').onclick=()=>download('工程.json',[JSON.stringify({version:2,schedule:F.schedule||[],orders:[...quickOrders],opts,library,F,n})])
