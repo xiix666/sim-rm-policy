@@ -86,7 +86,7 @@ label.boost{font-size:14px;padding:5px 10px}label.boost:has(:disabled){opacity:.
 <div id=loadouts><div class=carRow><small>车辆</small><small>路线</small><small>战术 / 配置</small><small>X · m</small><small>Y · m</small></div><div id=routes></div></div></div>
 <div><section><h3>起始位置</h3><b id=placing></b><button id=defaultSpawn class=right>恢复默认站位</button></section>
 <canvas id=spawnMap width=1120 height=600></canvas>
-<section><small>选中左侧车辆，再点击地图定位</small><output class=right id=spawnXY></output></section>
+<section><small>选择车辆后，点击己方六边形启动区定位</small><output class=right id=spawnXY></output></section>
 <section class=sceneFlags><label><input id=autoGear type=checkbox checked>自动飞镖和机关</label><label><input id=revGear type=checkbox checked>策略买活</label><label><input type=checkbox id=fourth>装配至四级</label></section>
 <details id=assemblySetup><summary>装配顺序与耗时</summary>
 <section><label>红方顺序<input id=order0 placeholder="默认 123"></label><label>蓝方顺序<input id=order1 placeholder="默认 123"></label><label><input type=checkbox checked id=randomJob>随机耗时</label></section>

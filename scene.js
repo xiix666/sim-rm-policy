@@ -1,5 +1,15 @@
 let placing=3
-const defaultStarts=()=>ids.map((_,i)=>pointAt(i>>2,...[[2.5,9],[3.9,8.45],[2.5,6],[4.1,6.8]][i%4]))
+const defaultStarts=()=>ids.map((_,i)=>pointAt(i>>2,...[[2.22,9.02],[3.81,8.02],[2.22,5.98],[3.81,6.98]][i%4]))
+// Fig. 4-9, metres from the short edge and field midline. Mirror for blue.
+const launchZone=[[.770,-1.1925],[2.208,-2.0225],[4.245,-.846],
+ [4.245,.846],[2.208,2.0225],[.770,1.1925]].map(([x,y])=>[x,7.5+y])
+function insideLaunch(i,x,y){
+ const [a,b]=pointAt(i>>2,x,y)
+ return launchZone.every(([u,v],k)=>{
+  const [s,t]=launchZone[(k+1)%6],dx=s-u,dy=t-v
+  return dx*(b-v)-dy*(a-u)>=hullRadius*Math.hypot(dx,dy)-1e-9
+ })
+}
 const selectors=ids.map((id,i)=>{
  const row=document.createElement('div'),role=i%4
  row.className='carRow'
@@ -29,13 +39,25 @@ function chooseStart(i){
  $('placing').textContent=ids[i]
  c.clearRect(0,0,1120,600)
  if(bg.naturalWidth)c.drawImage(bg,46,62,1120,600,0,0,1120,600)
- c.textAlign='center';c.font='bold 26px sans-serif'
+ for(const side of [0,1]){
+  c.beginPath()
+  for(const [x,y] of launchZone){
+   const [a,b]=pointAt(side,x,y)
+   c.lineTo(a*40,600-b*40)
+  }
+  c.closePath();c.lineWidth=3
+  c.strokeStyle=side?'#86c5ff':'#ff9da3'
+  c.fillStyle=side?'#318bff38':'#ff455538'
+  c.fill();c.stroke()
+ }
+ c.textAlign='center';c.font='bold 21px sans-serif'
  let error=''
  points.forEach(([x,y],k)=>{
   const row=$('routes').children[k],lane=+selectors[k].value
   const other=points.findIndex(([a,b],m)=>m!==k&&Math.hypot(a-x,b-y)<spacing-1e-8)
   let reason=''
   if(!Number.isFinite(x+y)||x<0||x>=28||y<0||y>=15)reason='坐标超出场地或未填写'
+  else if(!insideLaunch(k,x,y))reason='车体须完整位于己方六边形启动区内'
   else if(forbidden(k,x,y))reason='触及'+forbidden(k,x,y)
   else if(!valid(terrain(x,y),k,lane)||!valid(grid[ix(x,y)],k,lane))reason='地形不可达'
   else if(other>=0)reason='与'+ids[other]+'间距不足 0.8 m'
@@ -43,10 +65,10 @@ function chooseStart(i){
   row.classList.toggle('invalid',!!reason)
   if(reason&&!error)error=ids[k]+' · '+reason
   if(!Number.isFinite(x+y))return
-  c.beginPath();c.arc(x*40,600-y*40,22,0,Math.PI*2)
+  c.beginPath();c.arc(x*40,600-y*40,16,0,Math.PI*2)
   c.fillStyle=k<4?'#e64859':'#267bf0';c.fill()
   c.strokeStyle=reason?'#ffb94e':i===k?'#74ffdc':'white';c.lineWidth=i===k?7:2;c.stroke()
-  c.fillStyle='white';c.fillText(ids[k][1],x*40,609-y*40)
+  c.fillStyle='white';c.fillText(ids[k][1],x*40,607-y*40)
  })
  $('spawnError').textContent=error
  return !error
