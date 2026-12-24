@@ -1,3 +1,43 @@
+const poseNames=['保持当前','进攻','防御','移动']
+function posePicker(el,order){
+ el.innerHTML='哨兵姿态 <select aria-label="哨兵姿态"><option value="0">保持当前</option><option value="3">移动</option><option value="1">进攻</option><option value="2">防御</option></select><label class="boost"><input type="checkbox">强化</label>'
+ const select=el.querySelector('select')
+ select.onchange=()=>{
+  const box=el.querySelector('input')
+  box.disabled=!+select.value
+  if(box.disabled)box.checked=false
+  box.parentElement.title=box.disabled?'先选择移动、进攻或防御':'强化该姿态'
+ }
+ showPose(el,order)
+}
+function showPose(el,order){
+ const select=el.querySelector('select')
+ select.value=order?.pose||0
+ el.querySelector('input').checked=!!order?.enhanced
+ select.onchange()
+}
+function readPose(el){
+ const pose=+el.querySelector('select').value
+ return pose&&!el.hidden?{pose,enhanced:el.querySelector('input').checked}:null
+}
+function poseLabel(order){return order?poseNames[order.pose]+(order.enhanced?' · 强化':''):'保持当前'}
+function poseStatus(r,t){
+ const status=r.posePending?' · 待切换 '+poseLabel(r.poseOrder)+' '+(Math.max(0,r.switchAt-t)/10||0).toFixed(1)+'s':
+  r.poseOrder?.enhanced&&r['strong'+r.poseOrder.pose]>=150?' · 强化额度已用完':''
+ return '当前 '+poseLabel(r)+status
+}
+function requestPose(r,order,t,f){
+ r.poseOrder=order||null;r.posePending=!!order
+ applyPose(r,t,f)
+}
+function applyPose(r,t,f){
+ if(!r.posePending||!r.h)return
+ const {pose,enhanced}=r.poseOrder
+ const boost=enhanced&&r['strong'+pose]<150
+ if(r.pose===pose&&!!r.enhanced===boost)r.posePending=false
+ else if(!(t<r.switchAt)&&posture(r,pose,boost,t,f))r.posePending=false
+}
+posePicker($('quickPose'))
 // Stored definitions are data only. Each run keeps an immutable snapshot in the frame.
 const places={'当前位置':null,'装配区':null,'高地下开符点':[9,7.55],'高地下备用点':[9,8.8],'高地上打前哨':[13.35,10.6],'高地下打前哨':[18.8,10.7],'敌方堡垒':[21.43,7.5],'己方堡垒':[6.57,7.5],'敌方基地外围':[21.8,7.5],'己方基地外围':[4.1,7.5],'制高点':[1.6,12.35],'梯形高地':[5.35,12.55],'补给区':null,'地图坐标':null}
 const aims=['不射击','自动交战','能量机关','前哨站','基地','吊射基地','敌方所有机器人','敌方1号','敌方3号','敌方4号','敌方7号']
@@ -61,7 +101,7 @@ function stepReady(s,f,r,i,t){
 function clearPlan(r){
  if(!r.plan)return
  if(r.job?.startsWith('装配')){r.job=null;r.progress=0}
- r.refilling=false;r.auto=r.priorAuto;r.plan=null;r.aim=null;r.deployed=false;r.arrived=null;r.planGoal=null;r.wait=0;r.path=[]
+ r.posePending=false;r.poseOrder=null;r.refilling=false;r.auto=r.priorAuto;r.plan=null;r.aim=null;r.deployed=false;r.arrived=null;r.planGoal=null;r.wait=0;r.path=[]
 }
 function advancePlan(r,i,f,t){
  const p=r.plan,s=p.steps[r.step],v=f.teams[i>>2]
@@ -109,6 +149,7 @@ function advancePlan(r,i,f,t){
  if(s.aim==='能量机关'&&!atRune(r,i))r.stage='看不到己方符面 · 请调整站位'
  if(s.aim==='吊射基地'&&!r.deployed)r.stage='需安装发射机构并到达己方高地'
  const expired=s.timeout>0&&t-r.arrived>=s.timeout*10
+ if(!expired&&r.posePending){r.stage='等待姿态切换';return true}
  if(!expired&&s.action!=='无'&&!r.actionDone){r.stage='等待'+s.action;return true}
  if(expired||stepReady(s,f,r,i,t)){
   if(assemblyLevel(s)){r.job=null;r.progress=0}
@@ -117,11 +158,15 @@ function advancePlan(r,i,f,t){
    if(p.end==='循环')r.step=0
    else{clearPlan(r);if(p.end==='停车'){r.auto=false;r.aim='不射击'}r.stage='执行完毕 · '+p.end}
   }
+  if(r.plan&&i%4===3){
+   r.poseOrder=p.steps[r.step].stance||null;r.posePending=!!r.poseOrder
+  }
  }
  return true
 }
 function planActions(f,t){
  f.robots.forEach((r,i)=>{
+  if(i%4===3)applyPose(r,t,f)
   if(!r.plan||r.actionDone||r.refilling&&r.h)return
   const s=r.plan.steps[r.step],a=actions.indexOf(s.action),k=i>>2
   if(a>=10)return
@@ -150,6 +195,7 @@ function atRune(r,i){
 }
 function readyToShoot(r){return r.still>=3&&!r.path.length&&!r.deck&&r.v===0}
 function planOptions(el){
+ el.querySelector('.posePicker').hidden=+$('planCar').value%4!==3
  const heavy=+$('planCar').value%4===0
  for(const [k,list] of Object.entries({place:Object.keys(places),aim:aims,action:actions,until:checks})){
   const select=el.querySelector('[data-k="'+k+'"]'),previous=select.value
@@ -168,6 +214,8 @@ $('planCar').onchange=()=>{
 function planRow(s={}){
  const el=document.createElement('div');el.className='planRow'
  el.innerHTML='<section><b></b><select aria-label="目的地" data-k="place"></select><button class="pick">地图选点</button><input aria-label="x" type="number" step=".05" data-k="x" placeholder="X"><input aria-label="y" type="number" step=".05" data-k="y" placeholder="Y"><button class="up">↑</button><button class="remove">删除</button></section><section>攻击<select data-k="aim"></select>操作<select data-k="action"></select></section><section>转下一步<select data-k="mode"><option>任一满足</option><option>全部满足</option></select><select data-k="until"></select><input data-k="value" type="number" min="0" title="条件数值">超时跳过 / 秒<input data-k="timeout" type="number" min="0" title="0 为无限等待"></section><div class="extras"></div><section><button class="more">＋ 条件</button><select data-k="supply"><option>按步骤执行</option><option>优先补给</option></select><small class="supplyNote">血量低于 30% 或空弹回家，补完返回原点重新计时</small></section>'
+ const picker=document.createElement('section');picker.className='posePicker'
+ posePicker(picker,s.stance);el.children[1].after(picker)
  const node=k=>el.querySelector('[data-k="'+k+'"]')
  planOptions(el)
  function addCondition(c={}){
@@ -250,13 +298,14 @@ function runPlan(p){
  edit(ids[i]+' 执行 '+p.name,f=>{
   const b=f.robots[i];clearPlan(b)
   Object.assign(b,{priorAuto:b.auto,auto:false,plan:p,step:0,path:[],job:null,returning:false,arrived:null,planGoal:null,aim:'不射击',startBuys:b.buys,actionDone:false,retryAt:0,stage:'准备执行'})
+  if(i%4===3)requestPose(b,p.steps[0].stance,n,f)
   if(i===3)f.decision=p.name
  })
 }
 function savePlan(run){
  try{
   const name=$('planName').value.trim(),i=+$('planCar').value
-  const steps=[...$('steps').children].map(el=>({extra:[...el.querySelectorAll('.extra')].map(row=>({until:row.children[0].value,value:row.children[1].valueAsNumber})),...Object.fromEntries([...el.querySelectorAll('[data-k]')].map(x=>[x.dataset.k,x.type==='number'?x.valueAsNumber:x.value]))}))
+  const steps=[...$('steps').children].map(el=>({stance:readPose(el.querySelector('.posePicker')),extra:[...el.querySelectorAll('.extra')].map(row=>({until:row.children[0].value,value:row.children[1].valueAsNumber})),...Object.fromEntries([...el.querySelectorAll('[data-k]')].map(x=>[x.dataset.k,x.type==='number'?x.valueAsNumber:x.value]))}))
   if(!name||!steps.length)throw Error('请输入名称并至少添加一步')
   for(const [idx,s] of steps.entries()){
    if(assemblyLevel(s)){

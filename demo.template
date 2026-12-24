@@ -3,6 +3,12 @@
 *{box-sizing:border-box}body{margin:0 auto;padding:18px;max-width:1620px;background:#0b111a;color:#e7eef6;font:14px/1.55 "Microsoft YaHei",sans-serif;color-scheme:dark}
 header,section,nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header{margin-bottom:16px}h1{font-size:21px;margin:0 auto 0 0}b,output{color:#64e0c1}small,summary,.sub{color:#a0b2c6;font-size:12px}main{display:grid;grid-template-columns:minmax(0,1fr) 345px;gap:14px}article{background:#131e2c;border:1px solid #273548;border-radius:14px;padding:15px;margin-bottom:12px}h3{margin:0 0 10px;font-size:15px}button,input,select{font:inherit;border:1px solid #37485e;background:#1c2a3b;border-radius:7px;padding:7px 10px;min-width:0;color:inherit}button,select,summary{cursor:pointer}button:hover,.sel{border-color:#62dcb9;background:#163f40}.go{background:#64e0c1;color:#082720;font-weight:bold}canvas{display:block;width:100%;border-radius:8px;cursor:crosshair;margin:12px 0}#team{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#team button{text-align:left;padding:7px}progress{display:block;width:100%;height:6px;margin:5px 0}#time,input[type=range]{flex:1;accent-color:#56d9b7}#clock{font:bold 22px monospace}label{font-size:12px;color:#adc0d5;flex:1;min-width:0}label input,#group,#query,#field,#value{width:100%;margin:4px 0;color:#fff}#msg{min-height:24px;color:#ffcc89;margin-top:6px}#hint{font-size:12px;color:#adbed2;max-height:95px;overflow:auto;margin:6px 0}#dec button{overflow-wrap:anywhere;max-width:100%}#log{max-height:120px;overflow:auto;overflow-wrap:anywhere}section+section{margin-top:9px}.grow{flex:1}.right{margin-left:auto}#live{font:13px monospace}summary{margin-top:10px} @media(max-width:950px){main{display:block}#team{grid-template-columns:repeat(2,1fr)}} 
 #score{display:flex;gap:10px;margin-bottom:12px}#score div{flex:1;background:#122033;padding:9px 14px;border-radius:9px;border-left:4px solid #ff6067;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}#score div+div{border-color:#549eff}#score strong{font:700 21px monospace;color:white}#score em{color:#ffd079;font:bold 19px monospace}#planner{background:#111d2b;color:white;border:1px solid #41566c;border-radius:14px;width:min(780px,93vw)}#planner::backdrop{background:#020916ba}.planRow{margin:10px 0;padding:12px;background:#1b2a3d;border-radius:9px}.planRow input{width:75px}#planText{background:#0a1420;color:white;border:1px solid #37485e;border-radius:8px;padding:9px;font:inherit}#planError{color:#ffcf83}#planList{max-width:230px}#planStatus{color:#95c9ff}
+[hidden]{display:none!important}
+label.boost{display:inline-flex;align-items:center;gap:8px;flex:none;padding:6px 12px;border:1px solid #8497ae;border-radius:8px;font-size:15px;font-weight:700;color:#edf5ff;cursor:pointer}
+label.boost input[type=checkbox]{width:21px;height:21px;margin:0;accent-color:#ffbf40;cursor:pointer}
+label.boost:has(:checked),#stance.active{background:#573c10;border-color:#ffc24b;color:#ffdc84}
+.posePicker{margin:6px 0}.posePicker select{min-width:105px}
+#poseLive{font-weight:bold;color:#ffd274}
 </style>
 <header><h1><b>RM27</b>　哨兵决策实验室</h1><select id=branch></select><button id=fork>创建分支</button><button id=reset>新场景 / 路线</button><select id=format><option value=jsonl>JSONL</option><option value=json>JSON</option><option value=csv>CSV</option></select><button id=save>导出模型数据</button><button id=project>保存工程</button><button id=open>载入工程</button><input hidden type=file id=file accept=".json"></header>
 <dialog id=config style="background:#131e2c;color:white;border:1px solid #476178;border-radius:14px;width:min(570px,95vw)">
@@ -25,14 +31,14 @@ header,section,nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header
 <section><button id=play class=go>▶ 播放</button><button id=back>−1 帧</button><button id=next>+1 帧</button><select id=rate><option>0.5</option><option selected>1</option><option>2</option><option>5</option><option>10</option></select>×<input id=time type=range min=0 max=4200 value=0><input type=number id=frame min=0 max=4200 style="width:78px"><button id=jump>跳帧</button></section>
 <section><button hidden class=go id=confirmMove>确认移动 ↵</button><button hidden id=cancelMove>取消选点 Esc</button><button hidden id=cancelOrder>取消移动指令</button></section><div id=msg>选择下方机器人，再点地图指定目的地。编辑历史帧会自动分支。</div>
 <section><b>车辆决策</b><select id=planList></select><button class=go id=planRun>执行</button><button id=planNew>＋ 新建</button><button id=planEdit>编辑</button><button id=planDelete>删除</button><button id=planStop>停止当前车决策</button></section><div id=planStatus></div>
-</article><article><h3>红方 7 号 · 哨兵决策　<output id=current></output></h3><section id=dec></section><section><input class=grow maxlength=60 id=custom placeholder="输入新决策名称"><button id=add>添加并选用</button></section>
-<small>进攻前往蓝方基地外围，回家防御返回红方基地外围。此处仅添加哨兵标签，多步行为请使用上方车辆决策，路线可手动指定。选项保存在当前浏览器和工程中。</small></article><article><div id=team></div></article>
+</article><article><h3>红方 7 号 · 哨兵决策　<output id=current></output></h3><section id=dec></section><section class=posePicker id=quickPose></section><div id=poseLive></div><section><input class=grow maxlength=60 id=custom placeholder="输入新决策名称"><button id=add>添加并选用</button></section>
+<small>进攻前往蓝方基地外围，回家防御返回红方基地外围。姿态随新增标签保存。多步行为请使用上方车辆决策。选项保存在当前浏览器和工程中。</small></article><article><div id=team></div></article>
 </div><div>
 <article><section><strong id=who></strong><output id=live class=right></output></section>
 <section><label>X / m<input type=number step=.01 id=x></label><label>Y / m<input type=number step=.01 id=y></label><label>血量<input type=number id=h></label></section>
 <section><label>速度上限 / m·s⁻¹<input id=speed type=number min=0 max=3 step=.1></label><button id=apply class=go>应用本帧</button><button id=stop>停车</button></section>
 <small><section><output id=status class=grow></output><button id=resume>恢复巡行</button></section><div id=passages></div><div id=spec></div><div id=runeBuff style="color:#8fe7c7;margin-top:4px" hidden></div><section><button id=buyLife></button><button id=heal></button><button id=refill></button></section>
-<div id=stances><section><select id=pose><option value=3>移动</option><option value=1>进攻</option><option value=2>防御</option></select><label><input type=checkbox id=enhance>强化</label><button id=stance></button></section></div>修改位置会清空当前路线。</small></article>
+<div id=stances><section><select id=pose><option value=3>移动</option><option value=1>进攻</option><option value=2>防御</option></select><label class=boost><input type=checkbox id=enhance>强化</label><button id=stance></button></section></div>修改位置会清空当前路线。</small></article>
 <article><h3>协议字段　<small id=total></small></h3><input id=query placeholder="搜索命令码、字段或对象"><select id=group></select><select id=field></select><div id=hint></div><input id=value placeholder="输入数值或文本"><section><button class=go id=set>写入本帧</button><button id=clear>取消覆盖</button><span id=actual></span></section>
 <details><summary>字段更新说明</summary>位置、血量与地图同步。弹量、热量及己方金币直接修改模拟状态。其他手填值覆盖自动读数直至清除，空白表示未知。取消覆盖恢复默认值。事件类数据可在下一帧清除。协议编辑允许构造异常值，不做比赛合法性判定。</details></article>
 <article><h3>所选车队 · 场地控制</h3><div id=special class=sub></div><section><button id=toggleAuto></button><button id=autoRev></button></section><section><select id=dartAim><option>前哨站</option><option>固定</option><option>随机固定</option><option>随机移动</option><option>末端移动</option></select><button id=openGate>开启闸门</button><button id=launch>发射</button><button id=rune>启动机关</button></section></article><article><h3>实时战况</h3><div id=detail class=sub></div><div id=stats></div><details id=all><summary>全部协议输入 · 按链路采样</summary><div id=values style="max-height:360px;overflow:auto;white-space:pre-line;font-size:12px"></div></details></article><article><h3>最近事件</h3><div id=log class=sub></div></article>
@@ -178,6 +184,8 @@ function route(r,x,y,j,gridMap=grid,roughRow=null){
 if(prev[b]<0)return null
 let path=[[x,y]];for(let k=b;k!==a;k=prev[k])path.push([(k%280+.5)/10,(Math.floor(k/280)+.5)/10,...(leg&&jumpLinks.get(k)===prev[k]?['跳跃']:[])])
 return smoothRoute(r,path.reverse(),j,gridMap)}
+const quickOrders=new Map()
+try{for(const [name,order] of JSON.parse(localStorage.rm27orders||'[]'))quickOrders.set(name,order)}catch{}
 let B=[],F,n=0,j=3,run=false,acc=0,opts=['进攻','回家防御','原地等待']
 try{opts=[...new Set([...opts,...JSON.parse(localStorage.rm27choices||'[]')])]}catch{}
 const now=()=>F[n],msg=t=>$('msg').textContent=t,fmt=i=>new Date(i*100).toISOString().slice(14,21),round=x=>+x.toFixed(3)
@@ -363,13 +371,13 @@ if(a.code==='0x0A04'&&a.key.includes('金币')||a.code==='0x0A03'||a.id==='0x020
 }
 edit(a.id+' = '+v,f=>f.data[a.id]=/^[-+]?\d+(\.\d+)?$/.test(v)&&a.code!=='0x0A06'&&Number.isSafeInteger(Math.trunc(+v))?+v:v)}
 $('clear').onclick=()=>{let a=field();edit('清除 '+a.id,f=>delete f.data[a.id])}
-function decide(v){let r=now().robots[3];if(r.deck==='跳跃')return edit('跳跃中标注 · '+v,f=>f.decision=v);let p=v==='进攻'?route(r,23.8,7.5,3):v==='回家防御'?route(r,4.1,7.5,3):v==='原地等待'?[]:r.path
-if(!p)return msg('当前无可达路线。');j=3;edit('哨兵决策 · '+v,f=>{f.decision=v;let u=f.robots[3];if(['进攻','回家防御','原地等待'].includes(v))clearPlan(u);u.aim=null;u.path=p;if(v==='原地等待')u.auto=false
+function decide(v){let r=now().robots[3];if(r.deck==='跳跃')return edit('跳跃中标注 · '+v,f=>{f.decision=v;requestPose(f.robots[3],quickOrders.get(v),n,f)});let p=v==='进攻'?route(r,23.8,7.5,3):v==='回家防御'?route(r,4.1,7.5,3):v==='原地等待'?[]:r.path
+if(!p)return msg('当前无可达路线。');j=3;edit('哨兵决策 · '+v,f=>{f.decision=v;let u=f.robots[3];if(['进攻','回家防御','原地等待'].includes(v))clearPlan(u);requestPose(u,quickOrders.get(v),n,f);u.aim=null;u.path=p;if(v==='原地等待')u.auto=false
 else if(v==='进攻'||v==='回家防御'){u.auto=u.lane!==3;u.wait=0;u.leg=0;u.stage=v;u.dwell=12}
 u.returning=false;if(!p.length)u.v=0})}
-function choices(){try{localStorage.rm27choices=JSON.stringify(opts)}catch{msg('浏览器禁止本地存储，请保存工程。')}
-$('dec').replaceChildren(...opts.map(v=>{let b=document.createElement('button');b.textContent=v;b.onclick=()=>decide(v);return b}))}
-$('add').onclick=()=>{let v=$('custom').value.trim();if(!v)return msg('请填写决策名称。');if(!opts.includes(v))opts.push(v);$('custom').value='';decide(v);choices();render()}
+function choices(){try{localStorage.rm27orders=JSON.stringify([...quickOrders]);localStorage.rm27choices=JSON.stringify(opts)}catch{msg('浏览器禁止本地存储，请保存工程。')}
+$('dec').replaceChildren(...opts.map(v=>{let b=document.createElement('button');b.textContent=v;b.title=poseLabel(quickOrders.get(v));b.onclick=()=>{showPose($('quickPose'),quickOrders.get(v));decide(v)};return b}))}
+$('add').onclick=()=>{let v=$('custom').value.trim();if(!v)return msg('请填写决策名称。');if(!opts.includes(v))opts.push(v);quickOrders.set(v,readPose($('quickPose')));$('custom').value='';decide(v);choices();render()}
 $('custom').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('add').click()}
 function point(e){let b=cv.getBoundingClientRect();return [round((e.clientX-b.left)*28/b.width),round((b.bottom-e.clientY)*15/b.height)]}
 cv.onmousemove=e=>{
@@ -385,7 +393,7 @@ if(i>=0){if(pending)cancelPoint();j=i;render();return}
 let r=now().robots[j];if($('mode').selectedIndex)return change(j,x,y,r.h,r.cap)
 if(r.deck==='跳跃')return msg('请在落地后修改路线。');if(forbidden(j,x,y))return msg(ids[j]+' 不能进入或触及'+forbidden(j,x,y));let path=route(r,x,y,j);if(!path)return msg('目的地不可达，请避开禁行区。')
 previewPoint(r,x,y,path)}
-$('stop').onclick=()=>now().robots[j].deck?msg('请在落地后停车。'):edit(ids[j]+' 停车',f=>Object.assign(f.robots[j],{plan:null,aim:null,job:null,path:[],v:0,auto:false,returning:false}))
+$('stop').onclick=()=>now().robots[j].deck?msg('请在落地后停车。'):edit(ids[j]+' 停车',f=>Object.assign(f.robots[j],{plan:null,poseOrder:null,posePending:false,aim:null,job:null,path:[],v:0,auto:false,returning:false}))
 $('resume').onclick=()=>edit(ids[j]+' 恢复巡行',f=>{
  let r=f.robots[j];if(r.deck)return;clearPlan(r);if(r.lane==null||r.lane===3)r.lane=0
  Object.assign(r,{auto:true,aim:null,returning:false,wait:0,leg:0});nextLeg(r,j)
@@ -440,6 +448,7 @@ $('passages').textContent=(fireLocked(r)?'跨地形禁射 · ':r.surface?r.surfa
 $('time').value=$('frame').value=n;$('clock').textContent=fmt(n);$('count').textContent='/ 07:00.0 · '+n+' 帧 · 种子 '+(r.seed??0);$('who').textContent=r.id+' '+['重装','步兵','步兵','哨兵'][j%4];$('status').textContent=(lanes[r.lane]||'手动')+' · '+(!r.h?'血量为零':!r.cap?'限速为零':r.blocked||r.avoiding?'提前避让':r.job?r.job+' · '+((r.progress||0)/10).toFixed(1)+' s':r.returning?'回家补给':r.deck==='跳跃'?'跳跃中':r.deployed?(protectedBase(f.teams[1-(j>>2)],1-(j>>2))?'已部署 · 对方基地免伤':!r.ammo?'已部署 · 无弹':'部署吊射'):r.vulnerable?'占堡垒 · 易伤 100%':r.path.length?r.stage||'移动':station(r,j)?r.stage:r.auto?'短停':'停车')
 $('live').textContent=r.v.toFixed(2)+' m/s'
 for(let k of ['x','y','h','speed'])$(k).value=round(k==='speed'?r.cap:r[k])
+$('poseLive').textContent=poseStatus(f.robots[3],n)
 $('current').textContent=f.decision||'未标注';for(let b of $('dec').children)b.className=b.textContent===f.decision?'sel':''
 for(let i=0;i<8;i++){let b=$('team').children[i],u=shown(i);b.className=i===j?'sel':'';b.firstChild.textContent=ids[i]+'　'+u.h+' HP';b.lastChild.textContent=u.x.toFixed(2)+' , '+u.y.toFixed(2)+' m';let bot=f.robots[i],buff=effects(bot,i,n);b.children[1].max=bot.max;b.children[1].value=u.h;b.lastChild.innerText+="\n"+bot.ammo+" 发 · 热 "+Math.round(bot.heat)+"\n"+(!bot.h?"复活 "+bot.rev:bot.returning?"回家补给":immune(bot,i,n)?"无敌":("防 "+buff.def+"% · 冷却 +"+buff.extra))}
 const eff=effects(r,j,n)
@@ -455,7 +464,7 @@ $('back').onclick=()=>seek(n-1);$('next').onclick=()=>seek(n+1);$('jump').onclic
 $('view').onchange=render;$('mask').onchange=()=>{$('zoneKey').hidden=!$('mask').checked;draw()};$('reset').onclick=()=>{pause();selectors.forEach((s,i)=>s.value=now().robots[i].lane??defaults[i]);for(let k of [0,1])$('heavy'+k).value=now().robots[k*4].artillery?'吊射型':'进攻型';$('config').showModal()};$('fork').onclick=()=>{fork();render()}
 $('branch').onchange=e=>{F=B[+e.target.value];seek(F.length-1)}
 function download(name,data){pause();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(data));a.download='RM27-'+B.indexOf(F)+'-'+name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
-$('project').onclick=()=>download('工程.json',[JSON.stringify({version:2,opts,library,F,n})])
+$('project').onclick=()=>download('工程.json',[JSON.stringify({version:2,orders:[...quickOrders],opts,library,F,n})])
 $('open').onclick=()=>$('file').click()
 $('file').onchange=async e=>{pause();try{let p=JSON.parse(await e.target.files[0].text());if(p.version===1)for(let f of p.F){f.teams=[economy(),economy()];f.robots.forEach((r,i)=>{let h=r.h;initRobot(r,i);r.h=h;r.path=[]})}if(![1,2].includes(p.version)||!p.F?.length||p.F.length>K+1||!p.F.every(f=>f.robots?.length===8&&f.data&&Array.isArray(f.events)&&f.robots.every((r,i)=>r.id===ids[i]&&Array.isArray(r.path)&&[r.x,r.y,r.h,r.cap,r.v].every(Number.isFinite))))throw Error()
 if(!p.F.every(f=>separated(f.robots)))return msg('工程包含车辆重叠帧，无法载入。')
@@ -463,7 +472,7 @@ for(let f of p.F)f.robots=f.robots.map((r,i)=>({...initRobot({},i),...r}))
 for(let f of p.F)f.teams=f.teams.map((team,k)=>({...economy(),order:assemblyOrder(k),...initialField(k),...team}))
 for(const item of p.library||[])if(ids[item.i]&&Array.isArray(item.steps)&&item.steps.length&&!library.some(x=>x.i===item.i&&x.name===item.name))library.push(item)
 try{localStorage.rm27plans=JSON.stringify(library)}catch{}
-refreshPlans();opts=[...new Set([...opts,...p.opts])];choices();use(p.F,'载入');seek(p.n);msg('已载入工程')}catch{msg('工程数据无效')}e.target.value=''}
+for(const [name,order] of p.orders||[])quickOrders.set(name,order);refreshPlans();opts=[...new Set([...opts,...p.opts])];choices();use(p.F,'载入');seek(p.n);msg('已载入工程')}catch{msg('工程数据无效')}e.target.value=''}
 $('save').onclick=exportSet
 let last=performance.now()
 function loop(t){if(run){acc+=Math.min(300,t-last)*+$('rate').value;if(acc>=100){while(run&&acc>=100){acc-=100;tick()}render()}}last=t;requestAnimationFrame(loop)}

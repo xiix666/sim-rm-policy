@@ -14,7 +14,7 @@ $('confirmMove').onclick=()=>{
  if(!pending||pending.frame!==now()||pending.i!==j)return cancelPoint()
  const {x,y,path}=pending,r=now().robots[j]
  pending=null
- edit(r.id+' 前往 '+x+', '+y,f=>Object.assign(f.robots[j],{path,plan:null,aim:null,auto:r.plan?r.priorAuto:r.auto,job:null,deck:false,returning:false,stage:'指定移动',wait:0,dwell:4}))
+ edit(r.id+' 前往 '+x+', '+y,f=>Object.assign(f.robots[j],{path,plan:null,poseOrder:null,posePending:false,aim:null,auto:r.plan?r.priorAuto:r.auto,job:null,deck:false,returning:false,stage:'指定移动',wait:0,dwell:4}))
 }
 cv.oncontextmenu=e=>{e.preventDefault();if(pending)cancelPoint()}
 document.addEventListener('keydown',e=>{
@@ -39,7 +39,12 @@ function order(fn){
 $('buyLife').onclick=()=>order(buyLife)
 $('heal').onclick=()=>order((f,i,t)=>remote(f,i,t,true))
 $('refill').onclick=()=>order((f,i,t)=>remote(f,i,t,false))
-$('stance').onclick=()=>order((f,i,t)=>i%4===3?posture(f.robots[i],+$('pose').value,$('enhance').checked,t,f):deny(f,'仅哨兵可切换姿态'))
+$('stance').onclick=()=>order((f,i,t)=>{
+ if(i%4!==3)return deny(f,'仅哨兵可切换姿态')
+ const r=f.robots[i],pose=+$('pose').value,enhanced=$('enhance').checked
+ if(!posture(r,pose,enhanced,t,f))return false
+ r.poseOrder={pose,enhanced};r.posePending=false;return true
+})
 $('toggleAuto').onclick=()=>order((f,i)=>{const v=f.teams[i>>2];v.automatic=!v.automatic;return true})
 $('autoRev').onclick=()=>order((f,i)=>{const v=f.teams[i>>2];v.autoBuy=!v.autoBuy;return true})
 $('rune').onclick=()=>order((f,i,t)=>startRune(f,i>>2,t))
@@ -76,6 +81,7 @@ function systemPanel(f,r){
  $('refill').textContent=r.ammoAt?'补弹 '+sec(r.ammoAt)+'s':'补弹 150 金'
  $('stances').hidden=j%4!==3
  $('stance').textContent=['','进攻','防御','移动'][r.pose]+(r.enhanced?'强化':r.faded?'衰减':'')+(r.switchAt>n?' · '+sec(r.switchAt)+'s':' · 切换')
+ $('stance').classList.toggle('active',!!r.enhanced)
  $('stance').disabled=!r.h||r.switchAt>n
  $('autoRev').textContent='策略买活 '+(v.autoBuy?'开':'关')
  $('toggleAuto').textContent='自动飞镖 / 机关 '+(v.automatic?'开':'关')
