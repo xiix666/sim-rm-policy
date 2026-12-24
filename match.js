@@ -131,7 +131,7 @@ function battle(f,t){
   // and invalid targets bypass retention via the eligibility filters above.
   const recent=t-r.shot<=30,holding=recent&&t-r.lockSince<15
   if(recent&&Number.isFinite(lockedScore)&&(holding||target<8&&lockedScore-best<1.2))target=r.target
-  if(target<0)return
+  if(target<0||!matchesOrder(r,i,target))return
   if(!recent||target!==r.target||r.lockSince==null)r.lockSince=t
   const aim=R[target]||structure(target),distance=Math.hypot(aim.x-r.x,aim.y-r.y)
   if(reserveShot){team.spent+=cost;team.stock-=cost;r.stock=team.stock}else r.ammo--

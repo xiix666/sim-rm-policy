@@ -363,7 +363,7 @@ if(a.code==='0x0A04'&&a.key.includes('金币')||a.code==='0x0A03'||a.id==='0x020
 edit(a.id+' = '+v,f=>f.data[a.id]=/^[-+]?\d+(\.\d+)?$/.test(v)&&a.code!=='0x0A06'&&Number.isSafeInteger(Math.trunc(+v))?+v:v)}
 $('clear').onclick=()=>{let a=field();edit('清除 '+a.id,f=>delete f.data[a.id])}
 function decide(v){let r=now().robots[3];if(r.deck==='跳跃')return edit('跳跃中标注 · '+v,f=>f.decision=v);let p=v==='进攻'?route(r,23.8,7.5,3):v==='回家防御'?route(r,4.1,7.5,3):v==='原地等待'?[]:r.path
-if(!p)return msg('当前无可达路线。');j=3;edit('哨兵决策 · '+v,f=>{f.decision=v;let u=f.robots[3];if(['进攻','回家防御','原地等待'].includes(v))clearPlan(u);u.path=p;if(v==='原地等待')u.auto=false
+if(!p)return msg('当前无可达路线。');j=3;edit('哨兵决策 · '+v,f=>{f.decision=v;let u=f.robots[3];if(['进攻','回家防御','原地等待'].includes(v))clearPlan(u);u.aim=null;u.path=p;if(v==='原地等待')u.auto=false
 else if(v==='进攻'||v==='回家防御'){u.auto=u.lane!==3;u.wait=0;u.leg=0;u.stage=v;u.dwell=12}
 u.returning=false;if(!p.length)u.v=0})}
 function choices(){try{localStorage.rm27choices=JSON.stringify(opts)}catch{msg('浏览器禁止本地存储，请保存工程。')}
@@ -387,7 +387,7 @@ previewPoint(r,x,y,path)}
 $('stop').onclick=()=>now().robots[j].deck?msg('请在落地后停车。'):edit(ids[j]+' 停车',f=>Object.assign(f.robots[j],{plan:null,aim:null,job:null,path:[],v:0,auto:false,returning:false}))
 $('resume').onclick=()=>edit(ids[j]+' 恢复巡行',f=>{
  let r=f.robots[j];if(r.deck)return;clearPlan(r);if(r.lane==null||r.lane===3)r.lane=0
- Object.assign(r,{auto:true,returning:false,wait:0,leg:0});nextLeg(r,j)
+ Object.assign(r,{auto:true,aim:null,returning:false,wait:0,leg:0});nextLeg(r,j)
 })
 function draw(){let c=ctx;c.setTransform(2,0,0,2,0,0);if(bg.naturalWidth)c.drawImage(bg,46,62,1120,600,0,0,1120,600)
 function line(p){c.beginPath();for(let [x,y] of p)c.lineTo(x*40,600-y*40)}

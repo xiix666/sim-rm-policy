@@ -42,6 +42,18 @@ function planCondition(s,f,r,i,t){
  }
  return false
 }
+// Check the active step again after target retention and building selection.
+function matchesOrder(r,i,target){
+ if(!r.plan)return r.aim!=='不射击'
+ const aim=r.plan.steps[r.step]?.aim
+ if(!aim||aim!==r.aim||r.arrived==null)return false
+ const enemy=1-(i>>2)
+ if(target===12)return aim==='能量机关'
+ if(aim==='自动交战')return true
+ if(target<8)return target>>2===enemy&&(aim==='敌方所有机器人'||aim==='敌方'+ids[target][1]+'号')
+ if(target<10)return aim==='前哨站'&&target===8+enemy
+ return target===10+enemy&&(aim==='基地'||aim==='吊射基地'&&r.deployed)
+}
 function clearPlan(r){
  if(!r.plan)return
  if(r.job?.startsWith('装配')){r.job=null;r.progress=0}
@@ -78,7 +90,7 @@ function advancePlan(r,i,f,t){
   r.step++;r.planGoal=null;r.arrived=null;r.aim=null;r.actionDone=false;r.retryAt=0
   if(r.step>=p.steps.length){
    if(p.end==='循环')r.step=0
-   else{clearPlan(r);if(p.end==='停车')r.auto=false;r.stage='执行完毕'}
+   else{clearPlan(r);if(p.end==='停车'){r.auto=false;r.aim='不射击'}r.stage='执行完毕 · '+p.end}
   }
  }
  return true

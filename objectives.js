@@ -106,7 +106,7 @@ function objectiveTarget(f,r,i,range){
  if(!readyToShoot(r)||aim&&!['前哨站','自动交战'].includes(aim))return -1
  // Crossing midfield is reserved for capture or an explicit operator order.
  if(pointAt(side,r.x,r.y)[0]>14&&aim!=='前哨站')return -1
- for(const a of [side,k])if(f.teams[a].owner!==side&&f.teams[a].post&&clear(8+a))return 8+a
+ for(const a of aim==='前哨站'?[k]:[side,k])if(f.teams[a].owner!==side&&f.teams[a].post&&clear(8+a))return 8+a
  return -1
 }
 function siegeGoal(r,i,t){

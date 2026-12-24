@@ -48,5 +48,9 @@ with sync_playwright() as pw:
  })""")
  ev("""fresh(defaults,27);runPlan({name:'重装开局',i:0,steps:parsePlan('去梯形高地吊射基地')});seek(100)""")
  assert ev("now().robots[0].job&&now().robots[0].plan.name==='重装开局'")
+ assert ev("""['敌方3号','敌方所有机器人','前哨站','基地','吊射基地','能量机关','不射击'].every((aim,j)=>{
+   const r={plan:{steps:[{aim}]},step:0,aim,arrived:0,deployed:true}
+   return ids.concat([8,9,10,11,12]).every((_,k)=>matchesOrder(r,1,k)===[[5],[4,5,6,7],[9],[11],[11],[12],[]][j].includes(k))
+ })""")
  assert not errors,errors
  print('OK')

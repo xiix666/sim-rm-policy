@@ -43,7 +43,7 @@ function runeTick(f,k,t){
  const specified=candidates.filter(i=>f.robots[i].plan?.steps[f.robots[i].step]?.aim==='能量机关')
  const shooters=(specified.length?specified:candidates).filter(i=>{
   const r=f.robots[i]
-  return r.h&&!r.weak&&!fireLocked(r)&&r.ammo&&readyToShoot(r)&&atRune(r,i)&&(r.plan?r.aim==='能量机关':r.stage==='高地下定点开符')
+  return r.h&&!r.weak&&!fireLocked(r)&&r.ammo&&readyToShoot(r)&&atRune(r,i)&&(r.plan?matchesOrder(r,i,12):r.stage==='高地下定点开符')
  })
  if(shooters.length&&(v.automatic||shooters.some(i=>f.robots[i].plan))&&t%5===0)startRune(f,k,t)
  const speed=t<v.attemptEnd&&v.larger?v.a*Math.sin(v.omega*(t-v.attempt)/10)+2.09-v.a:Math.PI/3
