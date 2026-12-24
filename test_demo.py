@@ -48,7 +48,7 @@ with sync_playwright() as pw:
   return true
  }''')
  p.screenshot(path='check.png')
- print(ev("""()=>{decide('进攻');let r=now().robots[3];return [r.path.length,r.path.filter(([x,y])=>terrain(x,y)==3).length,r.path.filter(([x,y])=>terrain(x,y)==2).length]}"""))
+ print(ev("""()=>{$('labelMode').value='run';decide('进攻');$('labelMode').value='label';let r=now().robots[3];return [r.path.length,r.path.filter(([x,y])=>terrain(x,y)==3).length,r.path.filter(([x,y])=>terrain(x,y)==2).length]}"""))
  for lane in [None,0,1,2]:
   if lane is not None:
    p.click('#reset')

@@ -278,6 +278,7 @@ function parsePlan(text){
  })
 }
 function refreshPlans(){
+ choices()
  const box=$('planList'),old=box.value
  box.replaceChildren(new Option('选择全局决策',''))
  library.forEach((p,k)=>box.add(new Option(ids[p.i]+' · '+p.name,k)))
@@ -299,7 +300,7 @@ function runPlan(p){
   const b=f.robots[i];clearPlan(b)
   Object.assign(b,{priorAuto:b.auto,auto:false,plan:p,step:0,path:[],job:null,returning:false,arrived:null,planGoal:null,aim:'不射击',startBuys:b.buys,actionDone:false,retryAt:0,stage:'准备执行'})
   if(i%4===3)requestPose(b,p.steps[0].stance,n,f)
-  if(i===3)f.decision=p.name
+  if(i===3){f.decision=p.name;f.labelPose=p.steps[0].stance||null}
  })
 }
 function savePlan(run){

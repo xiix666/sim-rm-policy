@@ -34,6 +34,10 @@ label.layer input,header label.boost input[type=checkbox]{width:16px;height:16px
 #poseLive{color:#98b2c6;font-size:12px;margin:6px 0 10px}
 .annotate{border-top:2px solid #65ddc5}
 #dec button{flex:1 0 auto}
+#dec button[data-plan]{border-style:dashed;border-color:#6288ac}
+#dec{max-height:156px;overflow:auto}
+#current{max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.labelTools{margin:8px 0}
 #quickPose{margin-top:12px;font-size:13px;color:#b6c5d5}
 #quickPose select{flex:1}
 label.boost{font-size:14px;padding:5px 10px}label.boost:has(:disabled){opacity:.55}
@@ -66,7 +70,7 @@ label.boost{font-size:14px;padding:5px 10px}label.boost:has(:disabled){opacity:.
 <section class=planBar><b>车辆决策</b><select id=planList></select><button class=go id=planRun>执行</button><button id=planNew>＋ 新建</button><button id=planEdit>编辑</button><button id=planDelete>删除</button><button id=planStop>停止当前车决策</button></section><div id=planStatus></div>
 </article><article><div id=team></div></article>
 </div><div>
-<article class="annotate"><h3>红 7 · 决策标注<output id=current></output></h3><section id=dec></section><section class=posePicker id=quickPose></section><div id=poseLive></div><section><input class=grow maxlength=60 id=custom placeholder="新标签"><button id=add>添加</button></section>
+<article class="annotate"><h3>红 7 · 决策标注<output id=current></output></h3><section class=labelTools><select id=labelMode><option value=label>仅标本帧</option><option value=run>标注并执行</option></select><small id=labelFrame></small><button id=clearLabel class=right>清除标注</button></section><section id=dec></section><section class=posePicker id=quickPose></section><button id=updatePose hidden>更新本帧姿态标签</button><div id=poseLive></div><section><input class=grow maxlength=60 id=custom placeholder="新标签"><button id=add>添加</button></section>
 </article>
 <article id=vehicle><section><strong id=who></strong><output id=live class=right></output></section>
 <section><label>X / m<input type=number step=.01 id=x></label><label>Y / m<input type=number step=.01 id=y></label><label>血量<input type=number id=h></label></section>
@@ -347,7 +351,7 @@ if(!zoneClear(i,old.x,old.y,r.x+a*fraction,r.y+b*fraction)){
 if(d<=left){r.x=x;r.y=y;left-=d;idx++;if(action){r.deck=false;r.jumpFrom=null;r.jumps=(r.jumps||0)+1;left=0}}else{r.x+=a*left/d;r.y+=b*left/d;left=0}}
 if(old.deck==='跳跃'&&!r.deck&&Math.abs(old.x-r.x)>.001&&r.lane===1&&((r.x>10&&r.x<12)||(r.x>16&&r.x<18)))r.defUntil=n+301
 if(r.x!==old.x||r.y!==old.y)r.angle=Math.round((Math.atan2(r.x-old.x,r.y-old.y)*180/Math.PI+360)%360);r.path=path.slice(idx);if(!r.path.length)r.deck=false;if(!r.path.length){r.v=0;if(path.length)r.wait=r.dwell||0};return r})
-let next={robots:reserve(f.robots,robots,n),teams:f.teams.map(v=>({...v,flights:v.flights.slice(),payouts:v.payouts.slice()})),decision:f.decision,data:{...f.data},events:[]};next.robots.forEach((r,i)=>{const a=f.robots[i];r.crossing=terrainTransit(a,r);r.still=r.h&&Math.hypot(r.x-a.x,r.y-a.y)<.002?(a.still||0)+1:0})
+let next={robots:reserve(f.robots,robots,n),teams:f.teams.map(v=>({...v,flights:v.flights.slice(),payouts:v.payouts.slice()})),decision:null,labelPose:null,data:{...f.data},events:[]};next.robots.forEach((r,i)=>{const a=f.robots[i];r.crossing=terrainTransit(a,r);r.still=r.h&&Math.hypot(r.x-a.x,r.y-a.y)<.002?(a.still||0)+1:0})
 planActions(next,n+1);battle(next,n+1)
 next.robots.forEach((r,i)=>{
  const prev=f.robots[i]
@@ -405,13 +409,61 @@ if(a.code==='0x0A04'&&a.key.includes('金币')||a.code==='0x0A03'||a.id==='0x020
 }
 edit(a.id+' = '+v,f=>f.data[a.id]=/^[-+]?\d+(\.\d+)?$/.test(v)&&a.code!=='0x0A06'&&Number.isSafeInteger(Math.trunc(+v))?+v:v)}
 $('clear').onclick=()=>{let a=field();edit('清除 '+a.id,f=>delete f.data[a.id])}
-function decide(v){let r=now().robots[3];if(r.deck==='跳跃')return edit('跳跃中标注 · '+v,f=>{f.decision=v;requestPose(f.robots[3],quickOrders.get(v),n,f)});let p=v==='进攻'?route(r,23.8,7.5,3):v==='回家防御'?route(r,4.1,7.5,3):v==='原地等待'?[]:r.path
-if(!p)return msg('当前无可达路线。');j=3;edit('哨兵决策 · '+v,f=>{f.decision=v;let u=f.robots[3];if(['进攻','回家防御','原地等待'].includes(v))clearPlan(u);requestPose(u,quickOrders.get(v),n,f);u.aim=null;u.path=p;if(v==='原地等待')u.auto=false
-else if(v==='进攻'||v==='回家防御'){u.auto=u.lane!==3;u.wait=0;u.leg=0;u.stage=v;u.dwell=12}
-u.returning=false;if(!p.length)u.v=0})}
-function choices(){try{localStorage.rm27orders=JSON.stringify([...quickOrders]);localStorage.rm27choices=JSON.stringify(opts)}catch{msg('浏览器禁止本地存储，请保存工程。')}
-$('dec').replaceChildren(...opts.map(v=>{let b=document.createElement('button');b.textContent=v;b.title=poseLabel(quickOrders.get(v));b.onclick=()=>{showPose($('quickPose'),quickOrders.get(v));decide(v)};return b}))}
-$('add').onclick=()=>{let v=$('custom').value.trim();if(!v)return msg('请填写决策名称。');if(!opts.includes(v))opts.push(v);quickOrders.set(v,readPose($('quickPose')));$('custom').value='';decide(v);choices();render()}
+// Annotation-only edits replace one frame, including when a branch shares its prefix.
+function labelFrame(name,order){
+ pause()
+ F[n]={...now(),decision:name,labelPose:order?{...order}:null}
+ render()
+}
+$('clearLabel').onclick=()=>labelFrame(null,null)
+$('quickPose').addEventListener('pointerdown',pause)
+$('quickPose').onchange=()=>{
+ pause()
+ $('updatePose').hidden=!now().decision
+}
+$('updatePose').onclick=()=>labelFrame(now().decision,readPose($('quickPose')))
+function decide(name){
+ const plan=library.find(p=>p.i===3&&p.name===name)
+ const robot=now().robots[3],active=robot.plan?.name===name
+ const order=plan?(active?robot.poseOrder:plan.steps[0].stance):quickOrders.get(name)
+ if($('labelMode').value==='label')return labelFrame(name,order)
+ if(plan)return runPlan(plan)
+ if(robot.deck||now().ended)return msg('当前不能执行，请选择仅标本帧')
+ const path=name==='进攻'?route(robot,23.8,7.5,3):name==='回家防御'?route(robot,4.1,7.5,3):name==='原地等待'?[]:robot.path
+ if(!path)return msg('当前无可达路线。')
+ j=3
+ edit('哨兵决策 · '+name,f=>{
+  const u=f.robots[3]
+  f.decision=name;f.labelPose=order||null
+  if(['进攻','回家防御','原地等待'].includes(name)){
+   clearPlan(u);u.aim=null;u.path=path;u.returning=false
+   if(name==='原地等待')u.auto=false
+   else{u.auto=u.lane!==3;u.wait=0;u.leg=0;u.stage=name;u.dwell=12}
+   if(!path.length)u.v=0
+  }
+  requestPose(u,order,n,f)
+ })
+}
+function choices(){
+ try{localStorage.rm27orders=JSON.stringify([...quickOrders]);localStorage.rm27choices=JSON.stringify(opts)}catch{msg('浏览器禁止本地存储，请保存工程。')}
+ const plans=new Map(library.filter(p=>p.i===3).map(p=>[p.name,p]))
+ $('dec').replaceChildren(...[...new Set([...opts,...plans.keys()])].map(name=>{
+  const b=document.createElement('button'),plan=plans.get(name)
+  b.textContent=name
+  if(plan)b.dataset.plan='true'
+  b.title=plan?'红7 · '+plan.steps.length+' 步':poseLabel(quickOrders.get(name))
+  b.onclick=()=>decide(name)
+  return b
+ }))
+}
+$('add').onclick=()=>{
+ const name=$('custom').value.trim()
+ if(!name)return msg('请填写决策名称。')
+ if(library.some(p=>p.i===3&&p.name===name))return msg('已有同名红7决策，请直接选择')
+ if(!opts.includes(name))opts.push(name)
+ quickOrders.set(name,readPose($('quickPose')))
+ $('custom').value='';choices();decide(name)
+}
 $('custom').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('add').click()}
 function point(e){let b=cv.getBoundingClientRect();return [round((e.clientX-b.left)*28/b.width),round((b.bottom-e.clientY)*15/b.height)]}
 cv.onmousemove=e=>{
@@ -509,7 +561,14 @@ $('time').value=$('frame').value=n;$('clock').textContent=fmt(n);$('count').text
 $('live').textContent=r.v.toFixed(2)+' m/s'
 for(let k of ['x','y','h','speed'])$(k).value=round(k==='speed'?r.cap:r[k])
 $('poseLive').textContent=poseStatus(f.robots[3],n)
-$('current').textContent=f.decision||'未标注';for(let b of $('dec').children)b.className=b.textContent===f.decision?'sel':''
+$('labelFrame').textContent='第 '+n+' 帧'
+ $('clearLabel').disabled=!f.decision
+ if(render.lastFrame!==f||render.lastDecision!==f.decision){
+  $('updatePose').hidden=true
+  showPose($('quickPose'),f.labelPose)
+  render.lastFrame=f;render.lastDecision=f.decision
+ }
+ $('current').textContent=f.decision||'未标注';for(let b of $('dec').children)b.className=b.textContent===f.decision?'sel':''
 for(let i=0;i<8;i++){let b=$('team').children[i],u=shown(i);b.className=i===j?'sel':'';b.firstChild.textContent=ids[i]+'　'+u.h+' HP';b.lastChild.textContent=u.x.toFixed(2)+' , '+u.y.toFixed(2)+' m';let bot=f.robots[i],buff=effects(bot,i,n);b.children[1].max=bot.max;b.children[1].value=u.h;b.lastChild.innerText+="\n"+bot.ammo+" 发 · 热 "+Math.round(bot.heat)+"\n"+(!bot.h?"复活 "+bot.rev:bot.returning?"回家补给":immune(bot,i,n)?"无敌":("防 "+buff.def+"% · 冷却 +"+buff.extra))}
 const eff=effects(r,j,n)
 $('detail').innerText=[r.id,eff.z||'普通区域',r.weak?'虚弱':'',eff.peace&&r.h?'脱战':'',r.coolUntil>n?'穿洞冷却剩 '+Math.ceil((r.coolUntil-n)/10)+' s':'',Math.max(r.combo,r.defUntil)>n?'防御剩 '+Math.ceil((Math.max(r.combo,r.defUntil)-n)/10)+' s':'',r.returning&&!r.path.length&&!r.ammo?'等待补弹额度':''].filter(Boolean).join(' · ')
@@ -528,6 +587,7 @@ $('project').onclick=()=>download('工程.json',[JSON.stringify({version:2,order
 $('open').onclick=()=>$('file').click()
 $('file').onchange=async e=>{pause();try{let p=JSON.parse(await e.target.files[0].text());if(p.version===1)for(let f of p.F){f.teams=[economy(),economy()];f.robots.forEach((r,i)=>{let h=r.h;initRobot(r,i);r.h=h;r.path=[]})}if(![1,2].includes(p.version)||!p.F?.length||p.F.length>K+1||!p.F.every(f=>f.robots?.length===8&&f.data&&Array.isArray(f.events)&&f.robots.every((r,i)=>r.id===ids[i]&&Array.isArray(r.path)&&[r.x,r.y,r.h,r.cap,r.v].every(Number.isFinite))))throw Error()
 if(!p.F.every(f=>separated(f.robots)))return msg('工程包含车辆重叠帧，无法载入。')
+for(let f of p.F)if(!('labelPose' in f))f.labelPose=f.decision?f.robots[3].poseOrder||null:null
 for(let f of p.F)f.robots=f.robots.map((r,i)=>({...initRobot({},i),...r}))
 for(let f of p.F)f.teams=f.teams.map((team,k)=>({...economy(),order:assemblyOrder(k),...initialField(k),...team}))
 for(const item of p.library||[])if(ids[item.i]&&Array.isArray(item.steps)&&item.steps.length&&!library.some(x=>x.i===item.i&&x.name===item.name))library.push(item)

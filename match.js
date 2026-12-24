@@ -269,7 +269,7 @@ function row(t,withPose=false){
  }
  const sample={fields:values,decision:F[t].decision}
  if(withPose){
-  const order=F[t].robots[3].poseOrder
+  const order=sample.decision?F[t].labelPose:null
   sample.pose=order?.pose??null
   sample.enhanced=order?Number(order.enhanced):null
  }
