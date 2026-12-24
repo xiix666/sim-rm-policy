@@ -58,7 +58,7 @@ function systemPanel(f,r){
  const remaining=n<1800?v.small:v.big
  $('rune').textContent=v.attemptEnd>n?'击打剩余 '+sec(v.attemptEnd)+' 秒':v.energyEnd>n?'增益剩余 '+sec(v.energyEnd)+' 秒':
   remaining?'启动'+(n<1800?'小符':'大符')+'（余 '+remaining+' 次）':nextRune?sec(nextRune)+' 秒后刷新'+(nextRune<1800?'小符':'大符'):'开符机会已用完'
- $('rune').disabled=!!f.ended||!remaining||v.attemptEnd>n||v.energyEnd>n
+ $('rune').disabled=!!f.ended
  const buff=$('runeBuff')
  buff.textContent=robotRuneBuff(v,r,j,n);buff.hidden=!buff.textContent
  $('spec').textContent='Lv.'+r.level+' · '+r.h+'/'+r.max+' HP · '+a.power+' W · 弹 '+r.ammo+' · 热 '+Math.ceil(r.heat)+'/'+a.limit+(infant(j)?' · 经验 '+r.xp:'')+(r.h?'':' · 复活读条 '+r.rev)
