@@ -70,8 +70,9 @@ with sync_playwright() as pw:
     }""")
     p.click('#reset')
     ev("document.getElementById('loadouts').parentElement.open=true")
-    p.check('#fast1')
-    p.check('#burst1')
+    assert p.input_value('#fast1')==p.input_value('#burst1')=='0'
+    p.select_option('#fast1','1')
+    p.select_option('#burst1','1')
     p.check('#semi3')
     p.click('#create')
     assert ev("""()=>{

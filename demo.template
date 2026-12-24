@@ -55,13 +55,13 @@ label.boost{font-size:14px;padding:5px 10px}label.boost:has(:disabled){opacity:.
 .sceneHead,.sceneFoot{padding:0 0 14px;border-bottom:1px solid #304053}
 .sceneFoot{padding:14px 0 0;border:0;border-top:1px solid #304053}
 #config .sceneHead label{flex:none}#seed{width:145px;margin-left:6px}
-.sceneGrid{display:grid;grid-template-columns:1.03fr 1fr;gap:24px;padding:16px 0}
+.sceneGrid{display:grid;grid-template-columns:1.13fr 1fr;gap:24px;padding:16px 0}
 #config label{color:#d2dfef;display:flex;gap:5px;align-items:center;white-space:nowrap}
 #config input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:#68dfc7;cursor:pointer}
-.carRow{display:grid;grid-template-columns:70px 108px 1fr 73px 73px;align-items:center;gap:6px;padding:6px;border-radius:7px}
+.carRow{display:grid;grid-template-columns:68px 102px 1fr 60px 60px;align-items:center;gap:6px;padding:6px;border-radius:7px}
 .carRow>*{min-width:0}
 .carRow input[type=number],.carRow select{width:100%;padding:7px 4px}
-.carRow section{gap:6px}
+.carRow section{gap:4px}.carRow section select{flex:1;font-size:12px;padding:7px 0}.carRow section select:has(option[value="1"]:checked){color:#7ee5ce}
 .carRow:has(button){border:1px solid transparent;cursor:pointer}
 .carRow button{color:#ff999b;padding:7px 2px;background:#322332}
 .carRow:nth-child(n+5) button{background:#192e49;color:#93caff}
@@ -75,7 +75,7 @@ label.boost{font-size:14px;padding:5px 10px}label.boost:has(:disabled){opacity:.
 #config label:has(:checked){color:#7ee5ce}
 #assemblySetup{padding:9px;background:#182534;border-radius:7px}
 #assemblySetup summary{margin:0;color:#becddd}#assemblySetup section{margin-top:8px}
-@media(max-width:1110px){.sceneGrid{grid-template-columns:1fr}.carRow{grid-template-columns:65px 100px 1fr 70px 70px}}
+@media(max-width:1110px){.sceneGrid{grid-template-columns:1fr}.carRow{grid-template-columns:65px 100px 1fr 65px 65px}}
 @media(max-width:600px){.carRow{grid-template-columns:54px 1fr 62px 62px}.carRow section{grid-row:2;grid-column:2/5}.carRow small:nth-child(3){display:none}#config{padding:9px}}
 </style>
 <header><h1><b>RM27</b> 哨兵决策标注</h1><select id=branch></select><button id=fork>创建分支</button><button id=reset>新场景</button><select id=format><option value=jsonl>JSONL</option><option value=json>JSON</option><option value=csv>CSV</option></select><label class=boost title="导出红7的目标姿态和强化指令，取消勾选沿用旧格式"><input type=checkbox id=poseLabels checked>姿态标签</label><button id=save class=go>导出数据</button><button id=project>保存工程</button><button id=open>载入工程</button><input hidden type=file id=file accept=".json"></header>
@@ -321,7 +321,7 @@ function fresh(plan=defaults,seed=crypto.getRandomValues(new Uint32Array(1))[0],
 let r={id,artillery:i%4===0&&$("heavy"+(i>>2)).value==="吊射型",seed,x,y,h:400,v:0,cap:[2.1,2.9,2.5,2.7][i%4],path:[]}
 Object.assign(r,{lane:plan[i],auto:plan[i]!==3,wait:0,leg:0})
 initRobot(r,i)
-r.fast=!!$('fast'+i)?.checked;r.burst=!!$('burst'+i)?.checked;r.semi=!!$('semi'+i)?.checked
+r.fast=$('fast'+i)?.value==='1';r.burst=$('burst'+i)?.value==='1';r.semi=!!$('semi'+i)?.checked
 if(r.semi)r.h=r.max=200
 if(r.fast)r.h=r.max=150
 if(r.auto)nextLeg(r,i)

@@ -4,8 +4,9 @@ const selectors=ids.map((id,i)=>{
  const row=document.createElement('div'),role=i%4
  row.className='carRow'
  const check=(key,text)=>'<label><input type=checkbox id='+key+i+'>'+text+'</label>'
+ const pick=(key,title,a,b)=>'<select id="'+key+i+'" aria-label="'+id+title+'"><option value="0">'+title+' · '+a+'</option><option value="1">'+title+' · '+b+'</option></select>'
  const options=role===0?'<select id=heavy'+(i>>2)+'><option>吊射型</option><option>进攻型</option></select>':
-  role===3?check('semi','半自动哨兵'):check('fast','功率优先')+check('burst','爆发优先')
+  role===3?check('semi','半自动哨兵'):pick('fast','底盘','血量优先','功率优先')+pick('burst','发射','冷却优先','爆发优先')
  row.innerHTML='<button>'+id+' '+['重装','步兵','步兵','哨兵'][role]+'</button><select aria-label="'+id+'路线"></select><section>'+options+'</section>'+
   ['X','Y'].map(k=>'<input type=number step=.01 id=start'+k+i+' aria-label="'+id+k+'">').join('')
  $('routes').append(row)
