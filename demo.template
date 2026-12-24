@@ -458,25 +458,23 @@ for(let [x,y,t] of [[1.5,1.6,'补给'],[1.5,12.3,'制高点'],[6.57,7.5,'堡垒'
 if(!$('view').selectedIndex){let r=shown(j);line([[r.x,r.y],...r.path]);c.strokeStyle='#83ffdc';c.lineWidth=3;c.setLineDash([7,5]);c.stroke();c.setLineDash([])}
 if(pending){line([...pending.path]);c.strokeStyle='#ffcf61';c.lineWidth=3;c.stroke();c.beginPath();c.arc(pending.x*40,600-pending.y*40,9,0,7);c.stroke()}
 if(!$('view').selectedIndex)drawSystems(c,now())
-if(!$('view').selectedIndex)for(const [i,r] of now().robots.entries())if(r.shot===n&&!(r.deployed&&r.target>=10&&r.target<12)){
- const b=r.target===12?{x:14,y:7.5}:now().robots[r.target]||structure(r.target)
+if(!$('view').selectedIndex)for(const [i,bot] of now().robots.entries()){
+ const age=n-bot.shot
+ if(age<0||age>3||bot.target==null)continue
+ const frame=F[bot.shot],r=frame?.robots[i]
+ if(!r||r.deployed&&r.target>=10&&r.target<12)continue
+ const b=r.target===12?{x:14,y:7.5}:frame.robots[r.target]||structure(r.target)
  const dx=(b.x-r.x)*40,dy=(r.y-b.y)*40,d=Math.hypot(dx,dy)
- if(!d)continue
- const color=i<4?'#ff626b':'#52b9ff',hit=r.confirmedShot===n
+ if(d<=36)continue
+ const color=i<4?'#f59a96':'#93c5ef'
  c.save();c.translate(r.x*40,600-r.y*40);c.rotate(Math.atan2(dy,dx))
- // Offset opposite rays to keep both shooters visible during an exchange.
- const mutual=b.shot===n&&b.target===i,offset=mutual?6:0
- const end=Math.max(20,d-(r.target<8?18:10))
- c.shadowColor='#061221';c.shadowBlur=5;c.strokeStyle=color;c.lineWidth=3
- c.beginPath();c.arc(0,0,21,0,2*Math.PI);c.stroke()
- c.translate(0,offset)
- c.beginPath();c.moveTo(18,0);c.lineTo(end,0);c.stroke()
+ c.globalAlpha=[.68,.59,.43,.23][age]
+ c.translate(0,b.target===i&&Math.abs(b.shot-r.shot)<4?4:0)
+ const end=d-(r.target<8?17:10),tip=Math.min(end,Math.max(28,end*.72))
+ c.strokeStyle=color;c.lineWidth=1.65
+ c.beginPath();c.moveTo(17,0);c.lineTo(end,0);c.stroke()
  c.fillStyle=color
- const tip=Math.min(end,Math.max(32,end*.68))
- c.beginPath();c.moveTo(tip,0);c.lineTo(tip-13,-7);c.lineTo(tip-13,7);c.fill()
- if(hit){
-  c.fillStyle='#ffdb62';c.beginPath();c.arc(Math.max(20,end-5),0,5,0,Math.PI*2);c.fill()
- }
+ c.beginPath();c.moveTo(tip,0);c.lineTo(tip-9,-4);c.lineTo(tip-9,4);c.fill()
  c.restore()
 }
 for(let i of [...ids.keys()].sort((a,b)=>(a===j)-(b===j))){let r=shown(i),x=r.x*40,y=600-r.y*40;c.beginPath();c.arc(x,y,16,0,7);c.fillStyle=!r.h?'#576170':i<4?'#ef474c':'#2378f3';c.fill();c.strokeStyle=r.deck==='跳跃'?'#e5a1ff':i===j?'#71ffce':'white';c.lineWidth=i===j?5:2;c.stroke();c.fillStyle='white';c.font='bold 19px sans-serif';c.fillText(r.id[1],x,y+6);let a=Math.max(30,Math.min(1090,x)),b=y<43?y+24:y-41;c.fillStyle='#081320';c.fillRect(a-29,b,58,20);c.fillStyle='white';c.font='bold 14px monospace';c.fillText(r.h,a,b+15);c.fillStyle='#53ebb6';c.fillRect(a-29,b+18,58*Math.min(1,r.h/now().robots[i].max),3)}}
