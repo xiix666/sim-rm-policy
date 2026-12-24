@@ -81,7 +81,7 @@ function advancePlan(r,i,f,t){
  r.path=[];r.v=0;r.aim=s.aim;r.arrived??=t
  r.deployed=s.aim==='吊射基地'&&r.installed&&atArtillery(r,i)
  r.stage=s.aim+' · 等待'+s.until
- if(s.aim==='能量机关'&&!atRune(r,i))r.stage='不在高地下开符区'
+ if(s.aim==='能量机关'&&!atRune(r,i))r.stage='看不到己方符面 · 请调整站位'
  if(s.aim==='吊射基地'&&!r.deployed)r.stage='需安装发射机构并到达己方高地'
  const expired=s.timeout>0&&t-r.arrived>=s.timeout*10
  if(!expired&&s.action!=='无'&&!r.actionDone){r.stage='等待'+s.action;return true}
@@ -112,7 +112,16 @@ function atArtillery(r,i){
 }
 function atRune(r,i){
  const [x,y]=pointAt(i>>2,r.x,r.y)
- return x>=7.9&&x<=9.9&&y>=5&&y<=9.7
+ // Fig. 4-29 and 4-31. Face normal follows the diagonal assembly pad.
+ if((14-x)*.68+(y-7.5)*.73<=0)return false
+ const d=Math.hypot(r.x-14,r.y-7.5),start=groundZ(r.x,r.y)+.46
+ // Approximate visibility to the hub, 2.1 m above the raised deck.
+ for(let j=1;j<Math.ceil(d*25);j++){
+  const u=j/(d*25),a=r.x+(14-r.x)*u,b=r.y+(7.5-r.y)*u
+  if(inside(walls[16],a,b)||inside(walls[17],a,b))continue
+  if(cover[Math.floor(b*10)*280+Math.floor(a*10)]>=start+(2.401-start)*u)return false
+ }
+ return true
 }
 function readyToShoot(r){return r.still>=3&&!r.path.length&&!r.deck&&r.v===0}
 function planOptions(el){

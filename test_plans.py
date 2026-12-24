@@ -52,5 +52,9 @@ with sync_playwright() as pw:
    const r={plan:{steps:[{aim}]},step:0,aim,arrived:0,deployed:true}
    return ids.concat([8,9,10,11,12]).every((_,k)=>matchesOrder(r,1,k)===[[5],[4,5,6,7],[9],[11],[11],[12],[]][j].includes(k))
  })""")
+ assert ev("""[1,5].every(i=>{
+   const visible=(x,y)=>{const [a,b]=pointAt(i>>2,x,y);return atRune({x:a,y:b},i)}
+   return visible(9,7.55)&&visible(8,10.3)&&visible(12,11)&&!visible(19,7.5)&&!visible(1,7.5)
+ })""")
  assert not errors,errors
  print('OK')
