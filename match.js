@@ -64,7 +64,10 @@ const baseDamage=heavy=>heavy?200:20
 function shotChance(r,distance){
  const speed=Math.min(3,Math.max(0,r.v))
  const settled=speed<.05?Math.min(1,(r.still||0)/3):0
- return Math.min(.5,Math.max(.3,.5-.019*distance-.025*(1-settled)-.02*speed))
+ // Increase close-range accuracy continuously, retaining the 3 m+ baseline.
+ const near=Math.max(0,(3-distance)/2.2)
+ const base=.5-.019*distance+.44*near*near
+ return Math.min(.93,Math.max(.3,base-.025*(1-settled)-.02*speed))
 }
 function battle(f,t){
  const {robots:R,teams:T,events:E}=f
