@@ -6,6 +6,18 @@ with sync_playwright() as pw:
     p=b.new_page()
     p.goto(Path('RM27.html').resolve().as_uri())
     ev=p.evaluate
+    for seed in (0, 1, 27, 54321):
+        ev("seed=>fresh(defaults,seed)",seed)
+        assert all('小符可用 1' in p.inner_text('#rune'+str(k)) for k in range(2))
+        assert ev("""()=>{
+            const f=now()
+            if(!startRune(f,0,0)||startRune(f,0,1))return false
+            for(const team of f.teams)team.automatic=false
+            runeTick(f,0,200)
+            if(f.teams[0].small||f.teams[0].attemptEnd>200)return false
+            for(let k=0;k<2;k++)runeTick(f,k,900)
+            return f.teams[0].small===1&&f.teams[1].small===2
+        }""")
     p.click('#planNew')
     for i in range(8):
         p.select_option('#planCar',str(i))
@@ -20,7 +32,7 @@ with sync_playwright() as pw:
     assert '只有 1 号' in p.inner_text('#planError')
     p.click('#planClose')
     ev("fresh(defaults,27);j=1;Object.assign(now().teams[0],{larger:true,arms:8,rings:66,groups:4});runeGroup(now(),0,0);render()")
-    assert p.inner_text('#rune0')=='红方 · 小符 0 次 · 大符 1 次 · 平均 8.3 环'
+    assert p.inner_text('#rune0')=='红方 · 大符增益中 · 已开小符 0 次 · 大符 1 次 · 平均 8.3 环'
     assert p.inner_text('#runeBuff')=='大符 · 攻击 ×2 · 防御 +25% · 冷却 ×3 · 剩余 45 秒'
     ev('j=5;render()')
     assert p.is_hidden('#runeBuff')

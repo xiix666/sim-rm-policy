@@ -105,9 +105,15 @@ function drawSystems(c,f){
  }
 }
 
+function runeAvailability(v,t){
+ const phase=t<1800?'小符':'大符',left=t<1800?v.small:v.big
+ if(v.attemptEnd>t)return (v.larger?'大符':'小符')+'击打中 '+Math.ceil((v.attemptEnd-t)/10)+'s'
+ if(v.energyEnd>t)return (v.larger?'大符':'小符')+'增益中'
+ return phase+'可用 '+left
+}
 function runeStatus(v,k,t){
  const avg=v.larger&&v.arms&&(v.attemptEnd>t||v.energyEnd>t)?v.rings/v.arms:v.lastBigAverage
- return teamName[k]+'方 · 小符 '+(v.smallWins||0)+' 次 · 大符 '+v.bigWins+' 次 · 平均 '+(avg==null?'—':avg.toFixed(1))+' 环'
+ return teamName[k]+'方 · '+runeAvailability(v,t)+' · 已开小符 '+(v.smallWins||0)+' 次 · 大符 '+v.bigWins+' 次 · 平均 '+(avg==null?'—':avg.toFixed(1))+' 环'
 }
 function robotRuneBuff(v,r,i,t){
  if(!r.h||v.energyEnd<=t)return ''
