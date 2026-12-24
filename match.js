@@ -60,6 +60,12 @@ function effects(r,i,t){
  return {z,def:r.weak||!r.h?0:def,regen:r.weak||!r.h?0:regen,extra,base,peace,expose:Math.max(r.radar||0,r.vulnerable?100:(moving||attack)&&r.h?25:0)}
 }
 const baseDamage=heavy=>heavy?200:20
+// Simulation tuning: settle over three 100 ms frames, with a continuous speed penalty.
+function shotChance(r,distance){
+ const speed=Math.min(3,Math.max(0,r.v))
+ const settled=speed<.05?Math.min(1,(r.still||0)/3):0
+ return Math.min(.5,Math.max(.3,.5-.019*distance-.025*(1-settled)-.02*speed))
+}
 function battle(f,t){
  const {robots:R,teams:T,events:E}=f
  armorTick(f,t)
@@ -137,7 +143,7 @@ function battle(f,t){
   if(reserveShot){team.spent+=cost;team.stock-=cost;r.stock=team.stock}else r.ammo--
   earn(f,i,1);r.heat+=r.enhanced&&r.pose===1?0:heavy?100:10;r.shot=r.last=t;r.target=target
   team.fired++
-  const chance=Math.min(.5,Math.max(.3,.50-distance*.022-r.v*.015))
+  const chance=shotChance(r,distance)
   const hit=rand(r.seed,i,100000+t)<chance,damage=baseDamage(heavy)*r.attack
   if(r.deployed&&target>=10){
    const p=lob(r,target,t,damage,hit)

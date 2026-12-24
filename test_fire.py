@@ -19,5 +19,11 @@ with sync_playwright() as pw:
     p.select_option('#view',index=0)
     ev('seek(5)')
     assert not p.inner_text('#shots')
+    assert ev("""[1,3,5,7].every(d=>{
+      const chance=(v,still)=>shotChance({v,still},d)
+      const values=[chance(0,3),chance(0,2),chance(0,1),chance(0,0),chance(1,0),chance(2,0),chance(3,0)]
+      return values[0]<=.5&&values[6]>=.3&&values[0]>values[5]&&
+        values.every((x,i)=>!i||values[i-1]>=x)
+    })""")
     b.close()
     print('OK')
