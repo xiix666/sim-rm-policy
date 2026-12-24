@@ -224,7 +224,7 @@ let path=[[x,y]];for(let k=b;k!==a;k=prev[k])path.push([(k%280+.5)/10,(Math.floo
 return smoothRoute(r,path.reverse(),j,gridMap)}
 const quickOrders=new Map()
 try{for(const [name,order] of JSON.parse(localStorage.rm27orders||'[]'))quickOrders.set(name,order)}catch{}
-let B=[],F,n=0,j=3,run=false,acc=0,opts=['进攻','回家防御','原地等待']
+let B=[],F,n=0,j=3,run=false,acc=0,opts=[]
 try{opts=[...new Set([...opts,...JSON.parse(localStorage.rm27choices||'[]')])]}catch{}
 const now=()=>F[n],msg=t=>$('msg').textContent=t,fmt=i=>new Date(i*100).toISOString().slice(14,21),round=x=>+x.toFixed(3)
 function pause(){run=false;acc=0;$('play').textContent='▶ 播放'}
@@ -429,18 +429,10 @@ function decide(name){
  if($('labelMode').value==='label')return labelFrame(name,order)
  if(plan)return runPlan(plan)
  if(robot.deck||now().ended)return msg('当前不能执行，请选择仅标本帧')
- const path=name==='进攻'?route(robot,23.8,7.5,3):name==='回家防御'?route(robot,4.1,7.5,3):name==='原地等待'?[]:robot.path
- if(!path)return msg('当前无可达路线。')
  j=3
  edit('哨兵决策 · '+name,f=>{
   const u=f.robots[3]
   f.decision=name;f.labelPose=order||null
-  if(['进攻','回家防御','原地等待'].includes(name)){
-   clearPlan(u);u.aim=null;u.path=path;u.returning=false
-   if(name==='原地等待')u.auto=false
-   else{u.auto=u.lane!==3;u.wait=0;u.leg=0;u.stage=name;u.dwell=12}
-   if(!path.length)u.v=0
-  }
   requestPose(u,order,n,f)
  })
 }
@@ -590,9 +582,13 @@ if(!p.F.every(f=>separated(f.robots)))return msg('工程包含车辆重叠帧，
 for(let f of p.F)if(!('labelPose' in f))f.labelPose=f.decision?f.robots[3].poseOrder||null:null
 for(let f of p.F)f.robots=f.robots.map((r,i)=>({...initRobot({},i),...r}))
 for(let f of p.F)f.teams=f.teams.map((team,k)=>({...economy(),order:assemblyOrder(k),...initialField(k),...team}))
-for(const item of p.library||[])if(ids[item.i]&&Array.isArray(item.steps)&&item.steps.length&&!library.some(x=>x.i===item.i&&x.name===item.name))library.push(item)
+for(const item of p.library||[])if(ids[item.i]&&Array.isArray(item.steps)&&item.steps.length){
+ const k=library.findIndex(x=>x.i===item.i&&x.name===item.name)
+ if(k<0)library.push(item)
+ else if(library[k].preset&&!item.preset)library[k]=item
+}
 try{localStorage.rm27plans=JSON.stringify(library)}catch{}
-for(const [name,order] of p.orders||[])quickOrders.set(name,order);refreshPlans();opts=[...new Set([...opts,...p.opts])];choices();use(p.F,'载入');seek(p.n);msg('已载入工程')}catch{msg('工程数据无效')}e.target.value=''}
+for(const [name,order] of p.orders||[])quickOrders.set(name,order);refreshPlans();opts=[...new Set([...opts,...p.opts.filter(name=>!sentryDefaults.some(([key])=>key===name))])];choices();use(p.F,'载入');seek(p.n);msg('已载入工程')}catch{msg('工程数据无效')}e.target.value=''}
 $('save').onclick=exportSet
 let last=performance.now()
 function loop(t){if(run){acc+=Math.min(300,t-last)*+$('rate').value;if(acc>=100){while(run&&acc>=100){acc-=100;tick()}render()}}last=t;requestAnimationFrame(loop)}

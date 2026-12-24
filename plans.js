@@ -46,6 +46,28 @@ const actions=['无','开镖打前哨','开镖打固定','开镖打随机固定'
 function assemblyLevel(s){return Math.max(0,actions.indexOf(s.action)-9)}
 let library=[],picking=null
 try{library=JSON.parse(localStorage.rm27plans||'[]')}catch{}
+// Seed only once. Edited or deleted presets belong to the user's library.
+const sentryDefaults=[
+ ['进攻','敌方基地外围','自动交战',1],
+ ['回家防御','己方基地外围','自动交战',2],
+ ['原地等待','当前位置','不射击',null]
+]
+function seedSentryPlans(){
+ for(const [name,place,aim,pose] of sentryDefaults){
+  if(library.some(p=>p.i===3&&p.name===name))continue
+  const stance=quickOrders.get(name)||(pose?{pose,enhanced:false}:null)
+  library.push({name,i:3,preset:true,end:'停车',steps:[{place,aim,stance,action:'无',
+   until:'持续执行',value:5,timeout:0,supply:pose?'优先补给':'按步骤执行'}]})
+ }
+}
+try{
+ if(!localStorage.rm27seeded){
+  seedSentryPlans()
+  localStorage.rm27plans=JSON.stringify(library)
+  localStorage.rm27seeded='1'
+ }
+}catch{seedSentryPlans()}
+opts=opts.filter(name=>!sentryDefaults.some(([key])=>key===name))
 function planPoint(s,i,r){
  if(assemblyLevel(s)||s.place==='装配区')return worksite(i)
  if(s.place==='当前位置')return [r.x,r.y]

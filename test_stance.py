@@ -58,7 +58,7 @@ with sync_playwright() as pw:
         p.click('#save')
     assert len(next(csv.reader(io.StringIO(dl.value.path().read_text(encoding='utf-8-sig')))))==212
     p.reload()
-    ev('openPlan(library[0])')
+    ev('openPlan(library.find(x=>x.i===7))')
     assert p.locator('#steps .posePicker input').first.is_checked()
     assert p.locator('#steps .posePicker select').last.input_value()=='3'
     b.close()
