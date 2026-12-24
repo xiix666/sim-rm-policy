@@ -49,15 +49,50 @@ label.boost{font-size:14px;padding:5px 10px}label.boost:has(:disabled){opacity:.
 #planStatus{margin-top:6px}#planStatus:empty{display:none}
 .planBar{padding-top:12px;border-top:1px solid #293647}
 @media(max-width:1050px){main{grid-template-columns:1fr}body{padding:10px}}
+#config{color:#edf4fa;background:#111b27;border:1px solid #354759;border-radius:16px;width:min(1160px,96vw);max-height:94vh;padding:20px}
+#config::backdrop{background:#030911bc}
+#config h2,#config h3{margin:0}
+.sceneHead,.sceneFoot{padding:0 0 14px;border-bottom:1px solid #304053}
+.sceneFoot{padding:14px 0 0;border:0;border-top:1px solid #304053}
+#config .sceneHead label{flex:none}#seed{width:145px;margin-left:6px}
+.sceneGrid{display:grid;grid-template-columns:1.03fr 1fr;gap:24px;padding:16px 0}
+#config label{color:#d2dfef;display:flex;gap:5px;align-items:center;white-space:nowrap}
+#config input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:#68dfc7;cursor:pointer}
+.carRow{display:grid;grid-template-columns:70px 108px 1fr 73px 73px;align-items:center;gap:6px;padding:6px;border-radius:7px}
+.carRow>*{min-width:0}
+.carRow input[type=number],.carRow select{width:100%;padding:7px 4px}
+.carRow section{gap:6px}
+.carRow:has(button){border:1px solid transparent;cursor:pointer}
+.carRow button{color:#ff999b;padding:7px 2px;background:#322332}
+.carRow:nth-child(n+5) button{background:#192e49;color:#93caff}
+.carRow:nth-child(5){margin-top:10px}
+.carRow.chosen{background:#193739;border-color:#62ccb4}
+.carRow.invalid{border-color:#e97774}
+#spawnMap{cursor:crosshair;margin-bottom:5px}
+#spawnError{color:#ffae95}
+#config .sceneFlags{margin:14px 0;gap:8px}
+#config .sceneFlags label{background:#1d2b3b;padding:9px;border-radius:6px;justify-content:center;cursor:pointer}
+#config label:has(:checked){color:#7ee5ce}
+#assemblySetup{padding:9px;background:#182534;border-radius:7px}
+#assemblySetup summary{margin:0;color:#becddd}#assemblySetup section{margin-top:8px}
+@media(max-width:1110px){.sceneGrid{grid-template-columns:1fr}.carRow{grid-template-columns:65px 100px 1fr 70px 70px}}
+@media(max-width:600px){.carRow{grid-template-columns:54px 1fr 62px 62px}.carRow section{grid-row:2;grid-column:2/5}.carRow small:nth-child(3){display:none}#config{padding:9px}}
 </style>
 <header><h1><b>RM27</b> 哨兵决策标注</h1><select id=branch></select><button id=fork>创建分支</button><button id=reset>新场景</button><select id=format><option value=jsonl>JSONL</option><option value=json>JSON</option><option value=csv>CSV</option></select><label class=boost title="导出红7的目标姿态和强化指令，取消勾选沿用旧格式"><input type=checkbox id=poseLabels checked>姿态标签</label><button id=save class=go>导出数据</button><button id=project>保存工程</button><button id=open>载入工程</button><input hidden type=file id=file accept=".json"></header>
-<dialog id=config style="background:#131e2c;color:white;border:1px solid #476178;border-radius:14px;width:min(570px,95vw)">
-<h3>新场景 · 逐车路线</h3><p class=sub>串联腿沿紫色连线跳上或跳下，不走洞内。每局随机选择跳点及巡行节奏，途中会短暂停留、折返和变速。过洞车可走公路洞、近洞和远洞。起伏车仅走橙色通道。哨兵固定过洞，手动模式按过洞构型指定目的地。</p>
-<section><label>红方装配顺序 <input id=order0 placeholder="默认 123，如 12321"></label><label>蓝方装配顺序 <input id=order1 placeholder="默认 123，如 11223"></label></section><p class=sub>填入难度序列，留空沿用上方设置。可重复 1–3 级，4 级仅一次。完成序列后等待安装。</p><section><label><input type=checkbox checked id=randomJob>按分区赛耗时随机抽样</label></section><section id=fixedJob style="display:none"><label>一级装配 / 秒<input type=number min=1 max=90 id=duration1 value=10 required></label><label>二级装配 / 秒<input type=number min=1 max=90 id=duration2 value=15 required></label><label>三级装配 / 秒<input type=number min=1 max=90 id=duration3 required value=25></label></section><p class=sub>一级 7–47 秒，二级 6–42 秒，三级 19–86 秒。二、三级分别在第 60、120 秒开放。默认三级完成或达到动态解锁时间后，重装返补给区安装发射机构。</p>
-<label>场景种子（留空自动随机，可输入相同整数复现）<input id=seed type=number min=0 max=4294967295 placeholder="每次创建自动随机"></label><section><label>红 1 战术 <select id=heavy0><option>吊射型</option><option>进攻型</option></select></label><label>蓝 1 战术 <select id=heavy1><option>进攻型</option><option>吊射型</option></select></label></section><p class=sub>吊射型安装后返回己方高地，串联腿走制高点，其他构型走梯形高地。闭甲仅模拟高位吊射可命中。</p><section><label><input type=checkbox id=fourth>装配至四级（估算 30–45 秒）</label><label>策略 <input id=autoGear type=checkbox checked>自动飞镖和机关</label><label><input id=revGear type=checkbox checked>策略买活</label></section>
-<details><summary>步兵配置与哨兵模式</summary><div id=loadouts></div></details><div id=routes style="display:grid;grid-template-columns:1fr 1fr;gap:12px"></div>
-<p class=sub>路线依据 2027 地图近似设置，运动节奏为合成数据。创建后保留旧场景。</p>
-<section><button id=mix>随机分配</button><button id=cancel class=right>取消</button><button class=go id=create>创建场景</button></section></dialog>
+<dialog id=config>
+<section class=sceneHead><h2>新场景</h2><label class=right>随机种子 <input id=seed type=number min=0 max=4294967295 placeholder="留空随机"></label></section>
+<div class=sceneGrid>
+<div><section><h3>车辆配置</h3><button class=right id=mix>随机路线</button></section>
+<div id=loadouts><div class=carRow><small>车辆</small><small>路线</small><small>战术 / 配置</small><small>X · m</small><small>Y · m</small></div><div id=routes></div></div></div>
+<div><section><h3>起始位置</h3><b id=placing></b><button id=defaultSpawn class=right>恢复默认站位</button></section>
+<canvas id=spawnMap width=1120 height=600></canvas>
+<section><small>选中左侧车辆，再点击地图定位</small><output class=right id=spawnXY></output></section>
+<section class=sceneFlags><label><input id=autoGear type=checkbox checked>自动飞镖和机关</label><label><input id=revGear type=checkbox checked>策略买活</label><label><input type=checkbox id=fourth>装配至四级</label></section>
+<details id=assemblySetup><summary>装配顺序与耗时</summary>
+<section><label>红方顺序<input id=order0 placeholder="默认 123"></label><label>蓝方顺序<input id=order1 placeholder="默认 123"></label><label><input type=checkbox checked id=randomJob>随机耗时</label></section>
+<section id=fixedJob style="display:none"><label>一级 / 秒<input type=number min=1 max=90 id=duration1 value=10 required></label><label>二级 / 秒<input type=number min=1 max=90 id=duration2 value=15 required></label><label>三级 / 秒<input type=number min=1 max=90 id=duration3 required value=25></label></section></details>
+</div></div>
+<section class=sceneFoot><span role=alert id=spawnError></span><button id=cancel class=right>取消</button><button class=go id=create>创建场景</button></section></dialog>
 <dialog id=planner>
 <section><h3>全局决策</h3><select id=planCar></select><input id=planName placeholder="决策名称，如 开符" maxlength=50 class=grow><button id=planClose>关闭</button></section>
 <section><textarea rows=2 class=grow id=planText placeholder="到高地下开符，等能量机关激活；去高地上打前哨；回补给区"></textarea><button id=planParse>解析为步骤</button></section>
@@ -232,16 +267,7 @@ const now=()=>F[n],msg=t=>$('msg').textContent=t,fmt=i=>new Date(i*100).toISOStr
 function pause(){run=false;acc=0;$('play').textContent='▶ 播放'}
 function use(f,title){pause();F=f;n=f.length-1;B.push(f);$('branch').add(new Option(title+' '+B.length,B.length-1));$('branch').selectedIndex=B.length-1}
 const lanes=['过洞','串联腿跳跃','起伏路段','手动'],defaults=[1,0,2,0,1,2,0,0]
-const selectors=ids.map((id,i)=>{
- let label=document.createElement('label'),s=document.createElement('select')
- label.textContent=id+' · '+['重装','步兵','步兵','哨兵'][i%4]+'　'
- lanes.forEach((v,k)=>{if(i%4!==3||k===0||k===3)s.add(new Option(v,k))})
- s.value=defaults[i];label.append(s);$('routes').append(label);return s
-})
-$('mix').onclick=()=>selectors.forEach((s,i)=>s.selectedIndex=i%4===3?0:Math.floor(Math.random()*3))
-$('cancel').onclick=()=>$('config').close()
-$('randomJob').onchange=()=>{$('fixedJob').style.display=$('randomJob').checked?'none':'flex'}
-$('create').onclick=()=>{if(!assemblyOrder(0)||!assemblyOrder(1)||!$('seed').reportValidity()||!$('randomJob').checked&&[1,2,3].some(k=>!$('duration'+k).reportValidity()||!$('duration'+k).value))return;$('config').close();fresh(selectors.map(s=>+s.value),$('seed').value===''?undefined:Number($('seed').value)>>>0);msg('已创建场景，点击播放开始。')}
+__SCENE__
 // Tactical goals are team-relative. Planning, including a supply trip, always uses the same grid.
 function nextLeg(r,i){
  const role=i%4,cycle=r.cycle||0,roll=k=>rand(r.seed,i,50000+cycle*19+k)
@@ -291,12 +317,7 @@ function nextLeg(r,i){
  }
  r.stage='重新规划';r.path=[]
 }
-for(const i of [1,2,3,5,6,7]){
- const row=document.createElement('section')
- row.innerHTML=ids[i]+(i%4===3?'<label><input type=checkbox id=semi'+i+'>半自动哨兵</label>':'<label><input type=checkbox id=fast'+i+'>功率优先</label><label><input type=checkbox id=burst'+i+'>爆发优先</label>')
- $('loadouts').append(row)
-}
-function fresh(plan=defaults,seed=crypto.getRandomValues(new Uint32Array(1))[0]){let robots=ids.map((id,i)=>{let [x,y]=[[2.5,9],[3.9,8.45],[2.5,6],[4.1,6.8]][i%4];if(i>=4){x=28-x;y=15-y}
+function fresh(plan=defaults,seed=crypto.getRandomValues(new Uint32Array(1))[0],starts=defaultStarts()){let robots=ids.map((id,i)=>{let [x,y]=starts[i]
 let r={id,artillery:i%4===0&&$("heavy"+(i>>2)).value==="吊射型",seed,x,y,h:400,v:0,cap:[2.1,2.9,2.5,2.7][i%4],path:[]}
 Object.assign(r,{lane:plan[i],auto:plan[i]!==3,wait:0,leg:0})
 initRobot(r,i)
@@ -624,7 +645,7 @@ ids.forEach((_,i)=>{let b=document.createElement('button');b.innerHTML='<strong>
 $('play').onclick=()=>{if(pending)cancelPoint();if(run)return pause();if(n===K||now().ended)return msg('本局结束，可回看或新建场景。');run=true;$('play').textContent='暂停'}
 for(let k of ['x','y','h','speed','frame','query','field','value','group','custom'])$(k).onfocus=pause
 $('back').onclick=()=>seek(n-1);$('next').onclick=()=>seek(n+1);$('jump').onclick=()=>seek(+$('frame').value);$('time').oninput=e=>seek(+e.target.value)
-$('names').onchange=draw;$('view').onchange=render;$('mask').onchange=()=>{$('zoneKey').hidden=!$('mask').checked;draw()};$('reset').onclick=()=>{pause();selectors.forEach((s,i)=>s.value=now().robots[i].lane??defaults[i]);for(let k of [0,1])$('heavy'+k).value=now().robots[k*4].artillery?'吊射型':'进攻型';$('config').showModal()};$('fork').onclick=()=>{fork();render()}
+$('names').onchange=draw;$('view').onchange=render;$('mask').onchange=()=>{$('zoneKey').hidden=!$('mask').checked;draw()};$('reset').onclick=()=>{pause();selectors.forEach((s,i)=>s.value=now().robots[i].lane??defaults[i]);for(let k of [0,1])$('heavy'+k).value=now().robots[k*4].artillery?'吊射型':'进攻型';setStarts(F[0].robots.map(r=>[r.x,r.y]));chooseStart(j);$('config').showModal()};$('fork').onclick=()=>{fork();render()}
 $('branch').onchange=e=>{F=B[+e.target.value];seek(F.length-1)}
 function download(name,data){pause();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(data));a.download='RM27-'+B.indexOf(F)+'-'+name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
 $('project').onclick=()=>download('工程.json',[JSON.stringify({version:2,schedule:F.schedule||[],orders:[...quickOrders],opts,library,F,n})])

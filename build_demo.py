@@ -20,6 +20,7 @@ def build():
     modules = ["zones", "sight", "economy", "systems", "rune", "objectives", "controls", "plans"]
     fields = json.loads(read("assets/fields.json"))
     values = {
+        "SCENE": read("scene.js"),
         "MOTION": read("motion.js"),
         "ENGINE": "\n".join([read(name + ".js") for name in modules] + [match]),
         "TIMING": read("timing.json"),
