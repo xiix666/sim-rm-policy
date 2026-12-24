@@ -38,6 +38,8 @@ label.layer input,header label.boost input[type=checkbox]{width:16px;height:16px
 #dec{max-height:156px;overflow:auto}
 #current{max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .labelTools{margin:8px 0}
+#bounds input{width:80px}#bounds{margin-bottom:10px}
+#labelFrame{font-size:14px;color:#cad6e5}
 #quickPose{margin-top:12px;font-size:13px;color:#b6c5d5}
 #quickPose select{flex:1}
 label.boost{font-size:14px;padding:5px 10px}label.boost:has(:disabled){opacity:.55}
@@ -70,7 +72,7 @@ label.boost{font-size:14px;padding:5px 10px}label.boost:has(:disabled){opacity:.
 <section class=planBar><b>车辆决策</b><select id=planList></select><button class=go id=planRun>执行</button><button id=planNew>＋ 新建</button><button id=planEdit>编辑</button><button id=planDelete>删除</button><button id=planStop>停止当前车决策</button></section><div id=planStatus></div>
 </article><article><div id=team></div></article>
 </div><div>
-<article class="annotate"><h3>红 7 · 决策标注<output id=current></output></h3><section class=labelTools><select id=labelMode><option value=label>仅标本帧</option><option value=run>标注并执行</option></select><small id=labelFrame></small><button id=clearLabel class=right>清除标注</button></section><section id=dec></section><section class=posePicker id=quickPose></section><button id=updatePose hidden>更新本帧姿态标签</button><div id=poseLive></div><section><input class=grow maxlength=60 id=custom placeholder="新标签"><button id=add>添加</button></section>
+<article class="annotate"><h3>红 7 · <small id=labelFrame></small><output id=current></output></h3><section class=labelTools><select id=labelMode><option value=label>仅标注</option><option value=run>标注并执行</option></select><select id=scope aria-label="标注范围"><option value=one>单帧</option><option value=range>指定区间</option><option value=tail>从本帧起</option></select><button id=clearLabel class=right>清除标注</button></section><section id=bounds hidden><input type=number id=fromFrame aria-label="起始帧" min=0 max=4200>至<input type=number id=toFrame aria-label="结束帧" min=0 max=4200><small id=spanCount></small></section><section id=dec></section><section class=posePicker id=quickPose></section><button id=updatePose hidden>更新本帧姿态标签</button><div id=poseLive></div><section><input class=grow maxlength=60 id=custom placeholder="新标签"><button id=add>添加</button></section>
 </article>
 <article id=vehicle><section><strong id=who></strong><output id=live class=right></output></section>
 <section><label>X / m<input type=number step=.01 id=x></label><label>Y / m<input type=number step=.01 id=y></label><label>血量<input type=number id=h></label></section>
@@ -303,7 +305,11 @@ if(r.semi)r.h=r.max=200
 if(r.fast)r.h=r.max=150
 if(r.auto)nextLeg(r,i)
 return r});use([{robots,teams:[0,1].map(k=>({...economy(),order:assemblyOrder(k),...initialField(k),fourth:$('fourth').checked,automatic:$('autoGear').checked,autoBuy:$('revGear').checked})),data:{},events:[],decision:null}],'场景');render()}
-function fork(){use([...F.slice(0,n),structuredClone(now())],'分支')}
+function fork(){
+ const copy=[...F.slice(0,n),structuredClone(now())]
+ copy.schedule=(F.schedule||[]).filter(span=>span.start<=n||span.multi)
+ use(copy,'分支')
+}
 function edit(label,fn){pending=null;pause();if(n<F.length-1)fork();let f=now();fn(f);f.events.push(label);msg(fmt(n)+'　'+label);render()}
 function tick(){if(now().ended||n===K){pause();return}
 if(n===F.length-1){let f=now(),robots=f.robots.map((old,i)=>{
@@ -357,7 +363,10 @@ next.robots.forEach((r,i)=>{
  const prev=f.robots[i]
  if(r.max>prev.max&&prev.h)next.events.push(r.id+' 升级 · 血量上限和当前血量 +'+(r.max-prev.max))
 })
-settle(next,n+1);F.push(next)}n++;if(n===K||now().ended)pause()}
+settle(next,n+1)
+ const span=F.schedule?.find(s=>s.start<=n+1&&s.end>=n+1)
+ if(span)stamp(next,span)
+ F.push(next)}n++;if(n===K||now().ended)pause()}
 function seek(i){pause();i=Math.min(K,Math.max(0,Math.round(i)||0));n=Math.min(F.length-1,i);while(n<i&&!now().ended)tick();render()}
 function sample(t,i){let p=i<4?t-t%10:t,h=i<4?Math.ceil(Math.floor(t*3/10)*10/3):t,r=F[p].robots[i];return {id:r.id,x:r.x,y:r.y,h:F[h].robots[i].h,pos_ms:p*100,hp_ms:h*100}}
 let fields=[]
@@ -409,13 +418,55 @@ if(a.code==='0x0A04'&&a.key.includes('金币')||a.code==='0x0A03'||a.id==='0x020
 }
 edit(a.id+' = '+v,f=>f.data[a.id]=/^[-+]?\d+(\.\d+)?$/.test(v)&&a.code!=='0x0A06'&&Number.isSafeInteger(Math.trunc(+v))?+v:v)}
 $('clear').onclick=()=>{let a=field();edit('清除 '+a.id,f=>delete f.data[a.id])}
-// Annotation-only edits replace one frame, including when a branch shares its prefix.
-function labelFrame(name,order){
- pause()
- F[n]={...now(),decision:name,labelPose:order?{...order}:null}
- render()
+function selectionBounds(){
+ const scope=$('scope').value
+ if(scope==='one')return [n,n]
+ if(scope==='tail')return [n,K]
+ const a=$('fromFrame').valueAsNumber,b=$('toFrame').valueAsNumber
+ return Number.isInteger(a)&&Number.isInteger(b)&&a>=0&&a<=b&&b<=K?[a,b]:null
 }
-$('clearLabel').onclick=()=>labelFrame(null,null)
+function rangeHint(){
+ const bounds=selectionBounds()
+ $('spanCount').textContent=bounds?(bounds[1]-bounds[0]+1)+' 帧':'范围无效'
+}
+try{if(localStorage.rm27scope==='tail')$('scope').value='tail'}catch{}
+$('scope').onchange=()=>{
+ pause()
+ try{localStorage.rm27scope=$('scope').value==='tail'?'tail':'one'}catch{}
+ $('bounds').hidden=$('scope').value!=='range'
+ $('fromFrame').value=$('toFrame').value=n
+ rangeHint();render()
+}
+$('fromFrame').oninput=$('toFrame').oninput=rangeHint
+function stamp(frame,span){
+ const r=frame.robots[3]
+ frame.decision=span.name
+ frame.labelPose=span.follow&&r.plan?.name===span.name?r.poseOrder||null:span.order
+}
+// Non-overlapping inclusive intervals. A one-frame correction splits an older range.
+function writeLabels(name,order,bounds,follow=false){
+ const [start,end]=bounds,span={start,end,multi:end>start,name,order:order?{...order}:null,follow}
+ const schedule=[]
+ for(const old of F.schedule||[]){
+  if(old.end<start||old.start>end){schedule.push(old);continue}
+  if(old.start<start)schedule.push({...old,end:start-1})
+  if(old.end>end)schedule.push({...old,start:end+1})
+ }
+ if(name)schedule.push(span)
+ F.schedule=schedule
+ for(let t=start;t<=end&&t<F.length;t++){
+  F[t]={...F[t]}
+  stamp(F[t],span)
+ }
+}
+function labelFrame(name,order,bounds=[n,n],follow=false){
+ pause()
+ if(!bounds)return msg('请输入 0 至 '+K+' 之间的起止帧，结束帧不能小于起始帧')
+ writeLabels(name,order,bounds,follow)
+ render()
+ msg((name||'清除标注')+' · '+bounds[0]+(bounds[1]===bounds[0]?'':' 至 '+bounds[1])+' 帧')
+}
+$('clearLabel').onclick=()=>labelFrame(null,null,selectionBounds())
 $('quickPose').addEventListener('pointerdown',pause)
 $('quickPose').onchange=()=>{
  pause()
@@ -424,16 +475,17 @@ $('quickPose').onchange=()=>{
 $('updatePose').onclick=()=>labelFrame(now().decision,readPose($('quickPose')))
 function decide(name){
  const plan=library.find(p=>p.i===3&&p.name===name)
- const robot=now().robots[3],active=robot.plan?.name===name
- const order=plan?(active?robot.poseOrder:plan.steps[0].stance):quickOrders.get(name)
- if($('labelMode').value==='label')return labelFrame(name,order)
+ const order=plan?plan.steps[0].stance:quickOrders.get(name)
+ const bounds=selectionBounds()
+ if(!bounds)return labelFrame(name,order,null)
+ if($('labelMode').value==='label')return labelFrame(name,order,bounds,!!plan)
  if(plan)return runPlan(plan)
- if(robot.deck||now().ended)return msg('当前不能执行，请选择仅标本帧')
+ if(now().robots[3].deck||now().ended)return msg('当前不能执行，请选择仅标注')
  j=3
  edit('哨兵决策 · '+name,f=>{
   const u=f.robots[3]
-  f.decision=name;f.labelPose=order||null
   requestPose(u,order,n,f)
+  writeLabels(name,order,bounds)
  })
 }
 function choices(){
@@ -554,7 +606,7 @@ $('live').textContent=r.v.toFixed(2)+' m/s'
 for(let k of ['x','y','h','speed'])$(k).value=round(k==='speed'?r.cap:r[k])
 $('poseLive').textContent=poseStatus(f.robots[3],n)
 $('labelFrame').textContent='第 '+n+' 帧'
- $('clearLabel').disabled=!f.decision
+ $('clearLabel').disabled=$('scope').value==='one'&&!f.decision
  if(render.lastFrame!==f||render.lastDecision!==f.decision){
   $('updatePose').hidden=true
   showPose($('quickPose'),f.labelPose)
@@ -575,7 +627,7 @@ $('back').onclick=()=>seek(n-1);$('next').onclick=()=>seek(n+1);$('jump').onclic
 $('names').onchange=draw;$('view').onchange=render;$('mask').onchange=()=>{$('zoneKey').hidden=!$('mask').checked;draw()};$('reset').onclick=()=>{pause();selectors.forEach((s,i)=>s.value=now().robots[i].lane??defaults[i]);for(let k of [0,1])$('heavy'+k).value=now().robots[k*4].artillery?'吊射型':'进攻型';$('config').showModal()};$('fork').onclick=()=>{fork();render()}
 $('branch').onchange=e=>{F=B[+e.target.value];seek(F.length-1)}
 function download(name,data){pause();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(data));a.download='RM27-'+B.indexOf(F)+'-'+name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
-$('project').onclick=()=>download('工程.json',[JSON.stringify({version:2,orders:[...quickOrders],opts,library,F,n})])
+$('project').onclick=()=>download('工程.json',[JSON.stringify({version:2,schedule:F.schedule||[],orders:[...quickOrders],opts,library,F,n})])
 $('open').onclick=()=>$('file').click()
 $('file').onchange=async e=>{pause();try{let p=JSON.parse(await e.target.files[0].text());if(p.version===1)for(let f of p.F){f.teams=[economy(),economy()];f.robots.forEach((r,i)=>{let h=r.h;initRobot(r,i);r.h=h;r.path=[]})}if(![1,2].includes(p.version)||!p.F?.length||p.F.length>K+1||!p.F.every(f=>f.robots?.length===8&&f.data&&Array.isArray(f.events)&&f.robots.every((r,i)=>r.id===ids[i]&&Array.isArray(r.path)&&[r.x,r.y,r.h,r.cap,r.v].every(Number.isFinite))))throw Error()
 if(!p.F.every(f=>separated(f.robots)))return msg('工程包含车辆重叠帧，无法载入。')
@@ -588,7 +640,7 @@ for(const item of p.library||[])if(ids[item.i]&&Array.isArray(item.steps)&&item.
  else if(library[k].preset&&!item.preset)library[k]=item
 }
 try{localStorage.rm27plans=JSON.stringify(library)}catch{}
-for(const [name,order] of p.orders||[])quickOrders.set(name,order);refreshPlans();opts=[...new Set([...opts,...p.opts.filter(name=>!sentryDefaults.some(([key])=>key===name))])];choices();use(p.F,'载入');seek(p.n);msg('已载入工程')}catch{msg('工程数据无效')}e.target.value=''}
+for(const [name,order] of p.orders||[])quickOrders.set(name,order);refreshPlans();opts=[...new Set([...opts,...p.opts.filter(name=>!sentryDefaults.some(([key])=>key===name))])];choices();p.F.schedule=Array.isArray(p.schedule)?p.schedule:[];use(p.F,'载入');seek(p.n);msg('已载入工程')}catch{msg('工程数据无效')}e.target.value=''}
 $('save').onclick=exportSet
 let last=performance.now()
 function loop(t){if(run){acc+=Math.min(300,t-last)*+$('rate').value;if(acc>=100){while(run&&acc>=100){acc-=100;tick()}render()}}last=t;requestAnimationFrame(loop)}

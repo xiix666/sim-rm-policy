@@ -315,14 +315,15 @@ function openPlan(p){
 function runPlan(p){
  if(p&&p.i%4&&p.steps.some(assemblyLevel))return msg('只有 1 号重装可以装配')
  if(!p)return msg('请先选择决策。')
- const i=p.i,r=now().robots[i]
+ const i=p.i,r=now().robots[i],bounds=selectionBounds()
+ if(i===3&&!bounds)return msg('请检查标注起止帧')
  if(r.deck||now().ended)return msg('请在落地后或未结束的场景中执行。')
  j=i
  edit(ids[i]+' 执行 '+p.name,f=>{
   const b=f.robots[i];clearPlan(b)
   Object.assign(b,{priorAuto:b.auto,auto:false,plan:p,step:0,path:[],job:null,returning:false,arrived:null,planGoal:null,aim:'不射击',startBuys:b.buys,actionDone:false,retryAt:0,stage:'准备执行'})
   if(i%4===3)requestPose(b,p.steps[0].stance,n,f)
-  if(i===3){f.decision=p.name;f.labelPose=p.steps[0].stance||null}
+  if(i===3)writeLabels(p.name,p.steps[0].stance,bounds,true)
  })
 }
 function savePlan(run){
