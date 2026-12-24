@@ -145,7 +145,7 @@ function battle(f,t){
   }else if(hit)shots.push([i,target,damage])
  })
  for(let [i,k,base] of shots){
-  if(k>=8){hitStructure(f,i,k,base);continue}
+  if(k>=8){if(hitStructure(f,i,k,base))R[i].confirmedShot=t;continue}
   let b=R[k],e=effects(b,k,t)
   if(!b.h||immune(b,k,t))continue
   const damage=Math.min(b.h,Math.round(base*plateHit(f,i,k>>2)*(100-e.def+e.expose)/100))
@@ -156,7 +156,7 @@ function battle(f,t){
    const sample=rand(b.seed,k,90000+t)*total
    b.respondAt=t+(sample<first?0:sample<second?10:20)+1+Math.floor(rand(b.seed,k,95000+t)*9)
   }
-  T[i>>2].hits++;T[i>>2].damage+=damage;b.impact=T[k>>2].impact;b.h-=damage;b.hit=b.last=t;b.seq++
+  R[i].confirmedShot=t;T[i>>2].hits++;T[i>>2].damage+=damage;b.impact=T[k>>2].impact;b.h-=damage;b.hit=b.last=t;b.seq++
   E.push(ids[i]+' 命中 '+ids[k]+' −'+damage)
   const xp=damage*4+(b.h?0:50*b.level*(1+.2*Math.max(0,b.level-R[i].level)))
   if(infant(i))earn(f,i,xp)

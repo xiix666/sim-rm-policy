@@ -68,7 +68,7 @@ function runeTick(f,k,t){
   if(roll(1)<.035){v.groups=v.rings=v.used=v.arms=0;light(f,k,t);break}
   const ring=timing.ringCDF.findIndex(p=>p>=roll(2))+1
   if(v.larger&&ring<1+3*v.bigWins)break
-  v.hits++;v.rings+=ring;v.arms++
+  r.confirmedShot=t;v.hits++;v.rings+=ring;v.arms++
   const hit=v.lit&-v.lit;v.used|=hit;v.lit^=hit
   if(v.larger&&!v.second){v.second=true;v.ready=t+3;v.due=t+10}
   else runeGroup(f,k,t)

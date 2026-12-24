@@ -20,6 +20,7 @@ header,section,nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header
 <div id=score><div>红方　<span>控制度 <strong id=ctrl0></strong></span><span>剩余 / 总金币 <em id=cash0></em></span></div><div>蓝方　<span>控制度 <strong id=ctrl1></strong></span><span>剩余 / 总金币 <em id=cash1></em></span></div></div>
 <section style="justify-content:space-between;margin:6px 0;font-size:13px"><span id=rune0 style="color:#ff9999"></span><span id=rune1 style="color:#81caff"></span></section><section><strong id=clock></strong><small id=count></small><select class=right id=view><option>全场真值</option><option>雷达采样</option></select><select id=mode><option>点击移动</option><option>点击放置</option></select><span><input id=mask type=checkbox>通行层</span><small id=zoneKey hidden>斜纹禁入 · 青色己方可通行</small></section>
 <canvas id=map width=2240 height=1200></canvas>
+<section class=sub><span style="color:white">━━ 未计中</span><span style="color:#ffd052">━━ 有效命中</span><span style="color:#83ffdc">┄┄ 规划路线</span><span style="color:#ffcf61">━○ 待确认移动</span></section>
 <section class=sub><span style="color:#5bf6d8">▣ 过洞车专用　<span style="color:#c79dff">▤ 台阶</span></span><span style="color:#ffc052">▨ 起伏车专用</span><span>■ 黑色禁行</span><span id=coords class=right>左下角为原点 · 28 × 15 m</span></section>
 <section><button id=play class=go>▶ 播放</button><button id=back>−1 帧</button><button id=next>+1 帧</button><select id=rate><option>0.5</option><option selected>1</option><option>2</option><option>5</option><option>10</option></select>×<input id=time type=range min=0 max=4200 value=0><input type=number id=frame min=0 max=4200 style="width:78px"><button id=jump>跳帧</button></section>
 <section><button hidden class=go id=confirmMove>确认移动 ↵</button><button hidden id=cancelMove>取消选点 Esc</button><button hidden id=cancelOrder>取消移动指令</button></section><div id=msg>选择下方机器人，再点地图指定目的地。编辑历史帧会自动分支。</div>
@@ -416,7 +417,7 @@ if(!$('view').selectedIndex){let r=shown(j);line([[r.x,r.y],...r.path]);c.stroke
 if(pending){line([...pending.path]);c.strokeStyle='#ffcf61';c.lineWidth=3;c.stroke();c.beginPath();c.arc(pending.x*40,600-pending.y*40,9,0,7);c.stroke()}
 if(!$('view').selectedIndex)drawSystems(c,now())
 if(!$('view').selectedIndex)for(let r of now().robots)if(r.shot===n&&!(r.deployed&&r.target>=10&&r.target<12)){
- const b=r.target===12?{x:14,y:7.5}:now().robots[r.target]||structure(r.target);line([[r.x,r.y],[b.x,b.y]]);c.strokeStyle=b.hit===n?'#ffd052':'#ffffff6b';c.lineWidth=2;c.stroke()
+ const b=r.target===12?{x:14,y:7.5}:now().robots[r.target]||structure(r.target);line([[r.x,r.y],[b.x,b.y]]);c.strokeStyle=r.confirmedShot===n?'#ffd052':'#ffffff6b';c.lineWidth=2;c.stroke()
 }
 for(let i of [...ids.keys()].sort((a,b)=>(a===j)-(b===j))){let r=shown(i),x=r.x*40,y=600-r.y*40;c.beginPath();c.arc(x,y,16,0,7);c.fillStyle=!r.h?'#576170':i<4?'#ef474c':'#2378f3';c.fill();c.strokeStyle=r.deck==='跳跃'?'#e5a1ff':i===j?'#71ffce':'white';c.lineWidth=i===j?5:2;c.stroke();c.fillStyle='white';c.font='bold 19px sans-serif';c.fillText(r.id[1],x,y+6);let a=Math.max(30,Math.min(1090,x)),b=y<43?y+24:y-41;c.fillStyle='#081320';c.fillRect(a-29,b,58,20);c.fillStyle='white';c.font='bold 14px monospace';c.fillText(r.h,a,b+15);c.fillStyle='#53ebb6';c.fillRect(a-29,b+18,58*Math.min(1,r.h/now().robots[i].max),3)}}
 function passageNames(r){

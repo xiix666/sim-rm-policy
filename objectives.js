@@ -75,6 +75,7 @@ function hitStructure(f,i,id,damage,dart=false){
  v[field]-=loss;if(!dart)f.teams[attacker].hits++;f.teams[attacker].damage+=loss
  f.events.push((dart?'飞镖':ids[i])+' 命中'+structure(id).name+' −'+loss)
  if(post&&!v.post)destroyPost(f,k,attacker)
+ return true
 }
 function destroyPost(f,k,attacker){
  const v=f.teams[k]
